@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Terra AI — Xoş Gəldiniz</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --leaf: #38bdf8; --leaf-dark: #0ea5e9;
+      --cream: #f8fafc; --paper: #ffffff; --ink: #0f172a; --muted: #64748b;
+      --line: #e2e8f0; --mint: #e0f2fe; --shadow: 0 24px 70px rgba(14, 165, 233, .10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow-x: hidden; width: 100%; }
+    body { background: var(--cream); color: var(--ink); font-family: "DM Sans", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    a { color: inherit; text-decoration: none; }
+    
+    .page-transition { position: fixed; inset: 0; background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%); z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
+    .page-transition.active { opacity: 1; pointer-events: all; }
+    .page-transition img { width: 80px; height: 80px; animation: pulseLogo 1s infinite alternate; filter: drop-shadow(0 0 20px rgba(255,255,255,0.5)); }
+    .page-transition p { color: white; font-weight: 600; letter-spacing: 1px; font-size: 14px; animation: fadeIn 2s infinite alternate; }
+    @keyframes pulseLogo { from { transform: scale(1); } to { transform: scale(1.1); } }
+    @keyframes fadeIn { from { opacity: 0.5; } to { opacity: 1; } }
+
+    .logo-box { display: inline-flex; align-items: center; justify-content: center; background: var(--leaf-dark); border-radius: 10px; width: 40px; height: 40px; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25); }
+    .brand-logo-img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+    .brand { display:flex; align-items:center; gap:12px; font:800 22px Manrope,sans-serif; letter-spacing:-1px; margin: 30px auto; }
+
+    .onboarding-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px 15px; }
+    .wizard { background: var(--paper); border-radius: 24px; border: 1px solid var(--line); box-shadow: var(--shadow); width: 100%; max-width: 800px; padding: 40px; position: relative; overflow: hidden; }
+    
+    .step { display: none; animation: slideIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; }
+    .step.active { display: block; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+    .step-header { text-align: center; margin-bottom: 30px; }
+    .step-indicator { font-size: 12px; font-weight: 800; color: var(--leaf-dark); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; display: block; }
+    .step-header h1 { font: 800 28px Manrope, sans-serif; margin: 0 0 10px; letter-spacing: -1px; }
+    .step-header p { color: var(--muted); margin: 0; font-size: 14px; }
+
+    .grid-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .option-btn {
+      background: var(--cream); border: 2px solid var(--line); border-radius: 16px;
+      padding: 18px; text-align: left; transition: all 0.25s; cursor: pointer;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .option-btn:hover { border-color: var(--leaf); background: var(--mint); }
+    .option-btn.selected { border-color: var(--leaf-dark); background: var(--mint); box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.1); }
+    .option-btn h3 { margin: 0; font: 800 16px Manrope, sans-serif; color: var(--ink); }
+    .option-btn p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .actions { display: flex; justify-content: space-between; margin-top: 40px; gap: 10px; }
+    .btn { border-radius: 99px; padding: 14px 28px; font-weight: 700; font-size: 14px; border: none; cursor: pointer; transition: all 0.3s; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-prev { background: transparent; color: var(--muted); }
+    .btn-prev:hover { color: var(--ink); background: var(--line); }
+    .btn-next { background: var(--leaf-dark); color: white; box-shadow: 0 10px 20px rgba(14,165,233,0.3); }
+    .btn-next:hover { transform: translateY(-2px); box-shadow: 0 14px 25px rgba(14,165,233,0.4); }
+
+    @media (max-width: 600px) {
+      .wizard { padding: 25px 20px; }
+      .step-header h1 { font-size: 24px; }
+      .grid-options { grid-template-columns: 1fr 1fr; }
+      .actions { flex-direction: column-reverse; }
+      .btn { width: 100%; text-align: center; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-transition" id="pageTransition">
+    <img src="logo.svg" alt="Yüklənir...">
+    <p>Məlumatlar hazırlanır...</p>
+  </div>
+
+  <a class="brand" href="index.html">
+    <div class="logo-box"><img src="logo.svg" alt="Logo" class="brand-logo-img"></div>
+    terra<span style="font-weight:500">ai</span>
+  </a>
+
+  <div class="onboarding-wrap">
+    <div class="wizard">
+      
+      <div class="step active" id="step-1">
+        <div class="step-header">
+          <span class="step-indicator">Addım 1 / 2</span>
+          <h1>Hansı bölgədəsiniz?</h1>
+          <p>Sizə ən uyğun məsləhətləri vermək üçün iqtisadi rayonunuzu seçin.</p>
+        </div>
+        <div class="grid-options" id="regionList"></div>
+        <div class="actions">
+          <a href="index.html" class="btn btn-prev">Geri</a>
+          <button class="btn btn-next" id="btnNext1" disabled>Davam et →</button>
+        </div>
+      </div>
+
+      <div class="step" id="step-2">
+        <div class="step-header">
+          <span class="step-indicator">Addım 2 / 2</span>
+          <h1>Dəqiq rayon/şəhər</h1>
+          <p>Torpaq və iqlim məlumatlarını dəqiqləşdirmək üçün yaşadığınız ərazini seçin.</p>
+        </div>
+        <div class="grid-options" id="districtList"></div>
+        <div class="actions">
+          <button class="btn btn-prev" id="btnPrev2">← Geri</button>
+          <button class="btn btn-next" id="btnFinish" disabled>Dashboard-a keç ✨</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const regionsData = {
+      "seki-zaqatala": { name: "Şəki-Zaqatala", districts: ["Şəki", "Zaqatala", "Balakən", "Qax", "Oğuz", "Qəbələ"] },
+      "gence": { name: "Gəncə-Daşkəsən", districts: ["Gəncə", "Daşkəsən", "Goranboy", "Göygöl", "Samux"] },
+      "lenkeran": { name: "Lənkəran-Astara", districts: ["Lənkəran", "Astara", "Lerik", "Masallı", "Yardımlı", "Cəlilabad"] },
+      "qarabag": { name: "Qarabağ", districts: ["Ağdam", "Bərdə", "Füzuli", "Şuşa", "Xankəndi"] },
+      "quba": { name: "Quba-Xaçmaz", districts: ["Quba", "Qusar", "Xaçmaz", "Şabran"] },
+      "aran": { name: "Mərkəzi Aran", districts: ["Ağdaş", "Göyçay", "Kürdəmir", "Ucar", "Yevlax", "Zərdab"] }
+    };
+
+    let selectedRegion = null;
+    let selectedDistrict = null;
+
+    const regionList = document.getElementById('regionList');
+    const districtList = document.getElementById('districtList');
+    const btnNext1 = document.getElementById('btnNext1');
+    const btnFinish = document.getElementById('btnFinish');
+
+    Object.keys(regionsData).forEach(key => {
+      const r = regionsData[key];
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = `<h3>${r.name}</h3><p>${r.districts.length} rayon</p>`;
+      btn.onclick = () => {
+        document.querySelectorAll('#regionList .option-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedRegion = key;
+        btnNext1.disabled = false;
+      };
+      regionList.appendChild(btn);
+    });
+
+    btnNext1.onclick = () => {
+      document.getElementById('step-1').classList.remove('active');
+      document.getElementById('step-2').classList.add('active');
+      districtList.innerHTML = '';
+      const districts = regionsData[selectedRegion].districts;
+      
+      districts.forEach(d => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `<h3>${d}</h3>`;
+        btn.onclick = () => {
+          document.querySelectorAll('#districtList .option-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedDistrict = d;
+          btnFinish.disabled = false;
+        };
+        districtList.appendChild(btn);
+      });
+    };
+
+    document.getElementById('btnPrev2').onclick = () => {
+      document.getElementById('step-2').classList.remove('active');
+      document.getElementById('step-1').classList.add('active');
+    };
+
+    btnFinish.onclick = () => {
+      localStorage.setItem('terra_user_region', selectedRegion);
+      localStorage.setItem('terra_user_district', selectedDistrict);
+      
+      const overlay = document.getElementById('pageTransition');
+      overlay.querySelector('p').innerText = selectedDistrict + " üçün data hazırlanır...";
+      overlay.classList.add('active');
+
+      setTimeout(() => {
+        window.location.href = 'dashboard.html';
+      }, 1500);
+    };
+  </script>
+</body>
+</html>

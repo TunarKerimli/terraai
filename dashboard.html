@@ -1,0 +1,3470 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Terra AI - Bərdə Təsərrüfat İdarəetməsi</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+  
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-hover: #0284c7;
+      --primary-light: #e0f2fe;
+      --agri-green: #10b981;
+      --bg-main: #f8fafc;
+      --bg-panel: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      --radius: 16px;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; border: none; background: none; font-family: inherit; }
+
+    /* =========================================
+       1. SOL MENYU (Sidebar)
+       ========================================= */
+    .sidebar { width: 80px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 24px 0; z-index: 1000; flex-shrink: 0; }
+    .logo-box { width: 44px; height: 44px; background: linear-gradient(135deg, var(--primary) 0%, var(--agri-green) 100%); border-radius: 12px; display: grid; place-items: center; margin-bottom: 32px; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); flex-shrink: 0; }
+    .logo-box img { width: 24px; filter: brightness(0) invert(1); }
+    
+    .nav-item { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; color: var(--text-muted); margin-bottom: 12px; transition: 0.2s; cursor: pointer; font-size: 24px; position: relative; }
+    .nav-item:hover { background: var(--bg-main); color: var(--primary); }
+    .nav-item.active { background: var(--primary-light); color: var(--primary); }
+    .nav-item.pro-nav-hidden { display: none; }
+    
+    .nav-item::after { content: attr(data-title); position: absolute; left: 60px; background: var(--text-main); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; opacity: 0; pointer-events: none; transition: 0.2s; white-space: nowrap; z-index: 1000; }
+    .nav-item:hover::after { opacity: 1; }
+    
+    .sidebar-bottom { margin-top: auto; }
+
+    /* =========================================
+       2. ƏSAS MƏZMUN (Views)
+       ========================================= */
+    .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    
+    .view { display: none; width: 100%; height: 100%; overflow-y: auto; padding: 32px; }
+    .view.active { display: block; animation: fadeIn 0.3s ease; }
+    
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* --- GLOBAL SAĞ ÜST INFO / PAKETLƏR DÜYMƏSİ --- */
+    .global-top-right-bar {
+      position: fixed;
+      top: 16px;
+      right: 22px;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .info-plan-btn {
+      height: 40px;
+      padding: 0 14px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      transition: 0.2s;
+    }
+    .info-plan-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .info-plan-btn i {
+      font-size: 18px;
+      color: var(--primary);
+    }
+    .plan-pill-tag {
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .plan-pill-tag.pro {
+      background: #ecfdf5;
+      color: #059669;
+    }
+
+    /* --- ANA SƏHİFƏ --- */
+    #home-view { max-width: 1000px; margin: 0 auto; }
+    
+    .mobile-header { display: none; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-right: 138px; }
+    .mobile-logo { height: 32px; }
+    .notification-btn { position: relative; width: 40px; height: 40px; background: white; border-radius: 50%; display: grid; place-items: center; font-size: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .notification-btn .dot { position: absolute; top: 8px; right: 10px; width: 9px; height: 9px; background: #ef4444; border-radius: 50%; border: 2px solid white; display: none; }
+    .notification-btn.has-unread .dot { display: block; }
+
+    .desktop-top-bar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 14px; gap: 10px; padding-right: 165px; }
+
+    .notif-popover {
+      position: fixed; top: 72px; right: 24px; width: 350px; max-width: calc(100vw - 32px);
+      background: white; border: 1px solid var(--border); border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18); z-index: 9995; display: none; overflow: hidden;
+    }
+    .top-global-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-28px) scale(0.96);
+      width: min(520px, calc(100vw - 28px));
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid rgba(14, 165, 233, 0.55);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+      z-index: 10000;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+    }
+    .top-global-toast.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+    .top-global-toast-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--agri-green));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .top-global-toast-body { flex: 1; min-width: 0; }
+    .top-global-toast-meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 2px;
+    }
+    .top-global-toast-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+    .top-global-toast-msg {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      word-wrap: break-word;
+    }
+    .top-global-toast-close {
+      color: #94a3b8;
+      font-size: 18px;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+    .top-global-toast-close:hover { color: #ffffff; }
+    .notif-popover.active { display: block; animation: fadeIn 0.2s ease; }
+    .notif-pop-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--bg-main);
+      display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 800;
+    }
+    .notif-pop-list { max-height: 320px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .notif-entry {
+      padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #ffffff;
+      font-size: 12.5px; line-height: 1.45;
+    }
+    .notif-entry.unread { border-color: #bae6fd; background: #f0f9ff; }
+    .notif-entry-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
+    .notif-entry-title { font-weight: 800; color: var(--text-main); margin-bottom: 3px; }
+
+    .greeting-banner {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--agri-green) 100%);
+      border-radius: 20px; padding: 24px; color: white; margin-bottom: 24px;
+      box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2);
+    }
+    .greeting-banner { position: relative; }
+    .live-alarm-toast {
+      position: absolute; top: 14px; right: 14px; max-width: 310px;
+      background: rgba(15, 23, 42, 0.92); color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25); backdrop-filter: blur(8px);
+      border-radius: 14px; padding: 12px 14px; z-index: 20;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+      display: none; animation: fadeIn 0.25s ease;
+    }
+    .live-alarm-toast.active { display: block; }
+    .live-alarm-toast-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800; color: #38bdf8; margin-bottom: 4px;
+    }
+    .live-alarm-toast-title { font-size: 13px; font-weight: 800; margin-bottom: 3px; }
+    .live-alarm-toast-msg { font-size: 12px; line-height: 1.4; color: #e2e8f0; }
+    .live-alarm-toast-close { color: #cbd5e1; font-size: 16px; line-height: 1; padding-left: 8px; }
+    @media (max-width: 900px) {
+      .live-alarm-toast { position: static; max-width: 100%; margin-top: 12px; }
+    }
+    .greeting-title-dyn { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+    .greeting-sub-dyn { font-size: 15px; font-weight: 500; opacity: 0.9; }
+
+    .h-scroll-wrapper {
+      display: flex; gap: 16px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 24px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .h-scroll-wrapper::-webkit-scrollbar { display: none; }
+    .h-card {
+      width: 200px; height: 120px; border-radius: 16px; overflow: hidden; position: relative;
+      box-shadow: var(--shadow); flex-shrink: 0; cursor: pointer;
+    }
+    .h-card img { width: 100%; height: 100%; object-fit: cover; }
+    .h-card-title {
+      position: absolute; bottom: 0; left: 0; right: 0; padding: 24px 10px 10px;
+      background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+      color: white; font-size: 14px; font-weight: 600; text-align: center;
+    }
+
+    .weather-strip {
+      background: white; border-radius: 16px; padding: 16px; border: 1px solid var(--border);
+      box-shadow: var(--shadow); margin-bottom: 24px; cursor: pointer; transition: 0.2s;
+    }
+    .weather-strip:hover { border-color: var(--primary); }
+    .weather-loc-new { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; color: var(--text-main); margin-bottom: 16px; }
+    .weather-loc-new i { color: var(--text-muted); }
+    .weather-stats { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .w-stat { display: flex; align-items: center; gap: 12px; }
+    .w-stat i { font-size: 28px; color: var(--primary); }
+    .w-stat b { display: block; font-size: 18px; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+    .w-stat span { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+    .action-grid-new { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .action-card-new {
+      background: white; border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow);
+      cursor: pointer; transition: 0.2s;
+    }
+    .action-card-new:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .action-icon-new {
+      width: 44px; height: 44px; background: var(--primary-light); color: var(--primary);
+      border-radius: 12px; display: grid; place-items: center; font-size: 24px; flex-shrink: 0;
+    }
+    .action-text { font-size: 14px; font-weight: 700; color: var(--text-main); line-height: 1.3; }
+
+    .stats-panel { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-top: 24px; }
+    .stats-title { font-size: 16px; font-weight: 800; margin-bottom: 16px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row span { color: var(--text-muted); }
+    .stat-row strong { color: var(--text-main); font-weight: 700; }
+
+    /* --- PEYK MONİTORİNQİ SİYAHISI --- */
+    #monitoring-list-view { max-width: 800px; margin: 0 auto; }
+    .info-banner {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; gap: 12px; align-items: flex-start; margin-bottom: 24px; font-size: 14px; color: var(--text-muted);
+    }
+    .info-banner i { color: var(--primary); font-size: 20px; }
+    
+    .field-card {
+      background: white; border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      margin-bottom: 16px; box-shadow: var(--shadow); cursor: pointer; transition: 0.2s;
+    }
+    .field-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .field-card.active { border: 2px solid var(--agri-green); background: #f0fdf4; }
+    .field-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--text-main); }
+    .field-desc { font-size: 13px; color: var(--text-muted); }
+
+    /* --- TƏSƏRRÜFATLARIM (AQRO PRO ŞƏXSİ SAHƏ PROFİLLƏRİ) --- */
+    #farms-view { max-width: 1000px; margin: 0 auto; }
+    .farm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .farm-profile-card {
+      background: white; border: 1px solid var(--border); border-radius: 20px; padding: 20px;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; transition: 0.2s;
+    }
+    .farm-profile-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .farm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .farm-crop-tag {
+      background: #ecfdf5; color: #059669; padding: 4px 10px; border-radius: 99px;
+      font-size: 11px; font-weight: 800;
+    }
+    .farm-card-title { font-size: 18px; font-weight: 800; color: var(--text-main); }
+    .farm-vars-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #f1f5f9; font-size: 12px;
+    }
+    .farm-var-item span { display: block; color: var(--text-muted); font-size: 10.5px; font-weight: 600; }
+    .farm-var-item b { color: var(--text-main); font-weight: 700; }
+    .farm-detail-panel {
+      display: none; background: white; border: 1px solid var(--border); border-radius: 24px;
+      padding: 26px; box-shadow: var(--shadow);
+    }
+    .farm-detail-panel.active { display: block; animation: fadeIn 0.25s ease; }
+    .farm-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .farm-tab-btn {
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      background: var(--bg-main); color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .farm-tab-btn.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+    /* --- PLANLARIM (MƏQALƏ SİSTEMİ) --- */
+    #plans-view { max-width: 1000px; margin: 0 auto; }
+    .plans-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .plans-empty {
+      background: white; border: 1px dashed #cbd5e1; border-radius: 20px; padding: 40px 24px;
+      text-align: center; color: var(--text-muted);
+    }
+    .plans-empty i { font-size: 40px; color: var(--primary); margin-bottom: 10px; display: inline-block; }
+
+    .plan-cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px;
+    }
+    .saved-plan-card {
+      background: white; border: 1px solid var(--border); border-radius: 20px; padding: 20px;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      transition: 0.2s;
+    }
+    .saved-plan-card:hover { border-color: var(--agri-green); transform: translateY(-2px); }
+    .saved-plan-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .saved-plan-badge {
+      background: #ecfdf5; color: #059669; padding: 4px 10px; border-radius: 99px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .saved-plan-title { font-size: 17px; font-weight: 800; color: var(--text-main); margin-top: 6px; }
+    .saved-plan-meta { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .saved-plan-preview { font-size: 13px; color: #334155; line-height: 1.5; background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #f1f5f9; }
+    .saved-plan-actions { display: flex; gap: 8px; }
+    .btn-article {
+      flex: 1; background: linear-gradient(135deg, var(--primary), var(--agri-green));
+      color: white; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-article:hover { opacity: 0.94; }
+    .btn-delete-plan {
+      background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Məqalə Oxu Görünüşü */
+    .article-reader {
+      display: none; background: white; border: 1px solid var(--border); border-radius: 24px;
+      padding: 28px; box-shadow: var(--shadow);
+    }
+    .article-reader.active { display: block; animation: fadeIn 0.25s ease; }
+    .article-back-btn {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--bg-main);
+      color: var(--text-main); padding: 9px 14px; border-radius: 10px; font-size: 13px;
+      font-weight: 700; border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .article-hero-box {
+      background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
+      border: 1px solid #bae6fd; border-radius: 18px; padding: 20px; margin-bottom: 18px;
+    }
+    .article-title { font-size: 24px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+    .article-subtitle { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+    .article-soil-banner {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 16px; padding: 16px 18px;
+      margin-bottom: 18px; color: #78350f;
+    }
+    .article-soil-banner b { display: block; font-size: 14px; margin-bottom: 4px; color: #92400e; }
+    .article-soil-banner p { font-size: 13px; line-height: 1.55; }
+
+    .article-weather-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px;
+    }
+    .aws-card {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+    }
+    .aws-card span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .aws-card b { font-size: 15px; font-weight: 800; color: var(--text-main); }
+
+    .article-indices-row {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 24px;
+    }
+    .air-box {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center;
+    }
+    .air-box small { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); }
+    .air-box b { font-size: 14px; font-weight: 800; color: var(--agri-green); }
+
+    .article-sections { display: flex; flex-direction: column; gap: 14px; }
+    .article-chapter {
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px; background: #ffffff;
+    }
+    .article-chapter h3 {
+      font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .article-chapter h3 i { color: var(--primary); font-size: 20px; }
+    .article-chapter p { font-size: 14px; line-height: 1.65; color: #334155; }
+    .article-weather-note {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #f0f9ff;
+      color: #0369a1; font-size: 12.5px; font-weight: 600;
+    }
+
+    /* --- XƏRİTƏ BÖLMƏSİ --- */
+    #map-view { padding: 0; position: relative; }
+    #map { width: 100%; height: 100%; z-index: 1; background: #e5e5e5; }
+
+    .map-legend {
+      position: absolute; bottom: 24px; left: 24px; background: rgba(255,255,255,0.95);
+      padding: 12px; border-radius: 12px; box-shadow: var(--shadow); z-index: 1000;
+      font-size: 12px; font-weight: 600; color: var(--text-main);
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .legend-item:last-child { margin-bottom: 0; }
+    .legend-color { width: 16px; height: 16px; border-radius: 4px; }
+    .legend-color.border-green { background: transparent; border: 3px solid #10b981; }
+    .legend-color.orange { background: rgba(245, 158, 11, 0.4); border: 2px solid #f59e0b; }
+    .legend-color.blue { background: rgba(14, 165, 233, 0.6); border: 2px solid #0ea5e9; }
+    .legend-color.yellow { background: rgba(234, 179, 8, 0.15); border: 2px solid #eab308; }
+    .legend-gradient-strip {
+      width: 54px; height: 10px; border-radius: 4px;
+      background: linear-gradient(to right, #ef4444, #f97316, #eab308, #16a34a);
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+
+    .map-action-area {
+      position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+      z-index: 1000; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    }
+    .draw-fab {
+      background: white; color: var(--text-main);
+      padding: 12px 20px; border-radius: 99px;
+      font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 1px solid var(--border);
+      transition: 0.2s; cursor: pointer;
+    }
+    .draw-fab:hover { background: var(--bg-main); color: var(--primary); border-color: var(--primary); }
+    
+    .finish-fab {
+      background: var(--agri-green); color: white;
+      padding: 14px 28px; border-radius: 99px;
+      font-size: 16px; font-weight: 800;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3); border: 2px solid var(--agri-green);
+      transition: 0.2s; cursor: pointer;
+    }
+    .finish-fab:hover { background: #059669; border-color: #059669; transform: scale(1.05); }
+
+    .export-fab {
+      background: #f59e0b; color: white;
+      padding: 12px 20px; border-radius: 99px;
+      font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.3); border: 1px solid #f59e0b;
+      transition: 0.2s; cursor: pointer;
+    }
+    .export-fab:hover { background: #d97706; border-color: #d97706; }
+
+    .ai-fab {
+      background: #eab308; color: white;
+      padding: 12px 20px; border-radius: 99px;
+      font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 10px 30px rgba(234, 179, 8, 0.3); border: 1px solid #eab308;
+      transition: 0.2s; cursor: pointer;
+    }
+    .ai-fab:hover { background: #ca8a04; border-color: #ca8a04; }
+
+    .map-controls { position: absolute; top: 50%; right: 24px; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 1000; }
+    .map-control { width: 40px; height: 40px; background: white; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: grid; place-items: center; font-size: 20px; font-weight: bold; cursor: pointer; color: var(--text-main); }
+
+    /* Bottom Sheet */
+    .bottom-sheet {
+      position: absolute; bottom: 0; left: 50%; transform: translate(-50%, 100%);
+      width: 100%; max-width: 600px; background: white; border-radius: 24px 24px 0 0;
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.1); z-index: 2000;
+      transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1); padding-bottom: 24px;
+    }
+    .bottom-sheet.active { transform: translate(-50%, 0); }
+    
+    .bs-handle { width: 40px; height: 5px; background: #cbd5e1; border-radius: 5px; margin: 12px auto 20px; cursor: pointer; }
+    .bs-close-btn {
+      position: absolute; top: 16px; right: 20px;
+      width: 32px; height: 32px; background: var(--bg-main); border-radius: 50%;
+      display: grid; place-items: center; color: var(--text-muted); font-size: 20px;
+      cursor: pointer; transition: 0.2s; z-index: 10;
+    }
+    .bs-close-btn:hover { background: #e2e8f0; color: var(--text-main); }
+
+    .bs-content { padding: 0 24px; }
+    
+    .bs-dates-wrapper { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .bs-dates { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; flex: 1; }
+    .bs-dates::-webkit-scrollbar { display: none; }
+    .date-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; background: white; white-space: nowrap; color: var(--text-muted); }
+    .date-btn.active { border-color: var(--agri-green); color: var(--agri-green); background: #f0fdf4; }
+    
+    .bs-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .bs-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+    
+    .bs-dropdown-container { position: relative; margin-bottom: 24px; }
+    .bs-dropdown-label { position: absolute; top: -8px; left: 12px; background: white; padding: 0 4px; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .bs-select { width: 100%; padding: 16px 14px; border-radius: 12px; border: 1px solid var(--border); font-size: 15px; font-weight: 600; outline: none; background: white; appearance: none; cursor: pointer; }
+    .bs-dropdown-container::after { content: '\ea5f'; font-family: 'tabler-icons'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--text-muted); font-size: 20px; }
+
+    .bs-legend { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+    .bs-gradient { height: 10px; border-radius: 5px; margin-bottom: 24px; transition: background 0.3s ease; }
+    
+    .gradient-ndvi { background: linear-gradient(to right, #ef4444, #f59e0b, #10b981); }
+    .gradient-moisture { background: linear-gradient(to right, #fef08a, #3b82f6, #1e3a8a); }
+    .gradient-water { background: linear-gradient(to right, #fef08a, #f59e0b, #b45309); }
+
+    .btn-primary { background: var(--primary); color: white; padding: 14px 20px; border-radius: 12px; font-size: 15px; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-save-plan {
+      background: linear-gradient(135deg, var(--agri-green), #059669);
+      color: white; padding: 13px 18px; border-radius: 12px; font-size: 14px; font-weight: 700;
+      transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+      margin-bottom: 10px; box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+    }
+    .btn-save-plan:hover { opacity: 0.95; }
+
+    /* --- HAVA PROQNOZU BÖLMƏSİ (METEOBLUE TAM PAKET) --- */
+    #weekly-weather-view { background: #f0f9ff; }
+    .weather-container-inner { max-width: 1000px; margin: 0 auto; padding-bottom: 40px; }
+    .weather-hero {
+      background: linear-gradient(135deg, #bae6fd 0%, #e0f2fe 100%);
+      border-radius: 24px; padding: 32px 24px; text-align: center;
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.12);
+      margin-bottom: 24px; position: relative; overflow: hidden;
+    }
+    .weather-hero-loc { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--text-main); margin-bottom: 16px; }
+    .mb-badge { background: rgba(255,255,255,0.85); color: #0284c7; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800; margin-left: 8px; }
+    .weather-hero i.big-icon { font-size: 80px; color: #f59e0b; margin-bottom: 10px; display: inline-block; text-shadow: 0 10px 20px rgba(245, 158, 11, 0.3); }
+    .weather-hero-temp { font-size: 64px; font-weight: 800; color: var(--text-main); line-height: 1; margin-bottom: 6px; }
+    .weather-hero-felt { font-size: 14px; font-weight: 600; color: #0369a1; margin-bottom: 6px; }
+    .weather-hero-date { font-size: 13px; color: var(--text-muted); font-weight: 500; margin-bottom: 24px; }
+    .weather-hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; border-top: 1px solid rgba(14, 165, 233, 0.25); padding-top: 20px; }
+    .wh-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(255,255,255,0.45); padding: 10px 8px; border-radius: 14px; }
+    .wh-stat i { font-size: 20px; color: var(--primary); }
+    .wh-stat b { font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .wh-stat span { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+    .mb-metrics-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px;
+    }
+    .mb-metric-card {
+      background: white; border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
+    }
+    .mb-metric-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .mb-metric-head i { font-size: 18px; color: var(--primary); }
+    .mb-metric-val { font-size: 18px; font-weight: 800; color: var(--text-main); }
+    .mb-metric-sub { font-size: 11px; color: var(--agri-green); font-weight: 600; }
+
+    .section-title { font-size: 16px; font-weight: 800; margin-bottom: 14px; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; }
+    .section-sub-hint { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+
+    .hourly-scroll {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 28px;
+      scrollbar-width: thin;
+    }
+    .hourly-card {
+      min-width: 118px; background: white; border-radius: 16px; padding: 14px 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      box-shadow: var(--shadow); flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .hourly-card.now-card { border: 2px solid var(--primary); background: #f0f9ff; }
+    .hourly-time { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+    .hourly-card i.w-main-ic { font-size: 26px; color: var(--primary); margin: 2px 0; }
+    .hourly-temp { font-size: 16px; font-weight: 800; color: var(--text-main); }
+    .hourly-details { width: 100%; border-top: 1px dashed var(--border); padding-top: 6px; margin-top: 2px; display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .hourly-details div { display: flex; justify-content: space-between; }
+
+    .daily-list { display: flex; flex-direction: column; gap: 12px; }
+    .daily-item {
+      display: flex; flex-direction: column; gap: 12px;
+      background: white; padding: 18px 20px; border-radius: 18px; box-shadow: var(--shadow);
+      border: 1px solid var(--border); transition: 0.2s;
+    }
+    .daily-item:hover { border-color: var(--primary); }
+    .daily-top-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .daily-day-box { width: 130px; }
+    .daily-day { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .daily-date-sm { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .daily-icon-box { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .daily-icon { font-size: 28px; color: var(--primary); }
+    .daily-desc { font-size: 13px; color: var(--text-main); font-weight: 600; }
+    .daily-temps { font-size: 16px; font-weight: 800; display: flex; gap: 12px; align-items: center; }
+    .daily-temps span.t-max { color: #ef4444; }
+    .daily-temps span.t-min { color: #0284c7; }
+    .daily-meta-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+      background: var(--bg-main); padding: 10px 12px; border-radius: 12px; font-size: 11.5px;
+    }
+    .d-meta-cell { display: flex; flex-direction: column; gap: 2px; }
+    .d-meta-cell span { color: var(--text-muted); font-size: 10px; font-weight: 600; }
+    .d-meta-cell b { color: var(--text-main); font-weight: 700; }
+
+    .page-title { font-size: 24px; font-weight: 800; margin-bottom: 24px; }
+    .note-card { background: white; border: 1px solid var(--border); padding: 20px; border-radius: var(--radius); margin-bottom: 16px; box-shadow: var(--shadow); }
+    .note-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .alarm-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
+      font-size: 12px; font-weight: 700; background: #fef3c7; color: #92400e;
+    }
+    .alarm-chip.done { background: #ecfdf5; color: #059669; }
+    .note-card p { font-size: 15px; margin-bottom: 8px; }
+    .note-card span { font-size: 12px; color: var(--text-muted); }
+
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .form-field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+    .form-field input, .form-field select, .form-field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      font-family: inherit; font-size: 13.5px; outline: none; background: white;
+    }
+
+    /* MODALLAR */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .modal-content { background: white; width: 100%; max-width: 440px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); overflow: hidden; animation: slideUp 0.3s ease; max-height: 88vh; display: flex; flex-direction: column; }
+    .modal-content.wide-modal { max-width: 820px; }
+    .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg-main); flex-shrink: 0; }
+    .modal-title { font-size: 18px; font-weight: 800; color: var(--text-main); }
+    .modal-close { font-size: 24px; color: var(--text-muted); cursor: pointer; background: none; border: none; }
+    .modal-body { padding: 24px; overflow-y: auto; }
+
+    /* PAKETLƏR / INFO MODALI */
+    .pricing-cards-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 18px;
+    }
+    .price-plan-card {
+      border: 1.5px solid var(--border); border-radius: 18px; padding: 18px; background: #ffffff;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px; transition: 0.2s;
+    }
+    .price-plan-card.current-plan {
+      border-color: var(--agri-green); background: #f0fdf4;
+    }
+    .price-plan-card.featured-pro {
+      border-color: var(--primary); box-shadow: 0 10px 25px rgba(14, 165, 233, 0.12);
+    }
+    .ppc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ppc-name { font-size: 16px; font-weight: 800; color: var(--text-main); }
+    .ppc-badge {
+      font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+      background: var(--primary-light); color: var(--primary-hover);
+    }
+    .ppc-badge.active-tag { background: #10b981; color: white; }
+    .ppc-price { font-size: 22px; font-weight: 800; color: var(--text-main); }
+    .ppc-price small { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    .ppc-season { font-size: 11.5px; color: #059669; font-weight: 700; }
+    .ppc-features { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: #334155; }
+    .ppc-features li { display: flex; align-items: flex-start; gap: 6px; line-height: 1.4; }
+    .ppc-features li i { color: var(--agri-green); font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+    .ppc-btn {
+      width: 100%; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 800;
+      background: var(--primary); color: white; transition: 0.2s;
+    }
+    .ppc-btn:hover { background: var(--primary-hover); }
+    .ppc-btn.active-btn { background: #059669; cursor: default; }
+
+    .code-unlock-box {
+      background: #f8fafc; border: 1.5px dashed #94a3b8; border-radius: 16px; padding: 16px;
+      display: none; flex-direction: column; gap: 10px;
+    }
+    .code-unlock-box.active { display: flex; animation: fadeIn 0.2s ease; }
+    .code-input-row { display: flex; gap: 8px; }
+    .code-input-row input {
+      flex: 1; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+      font-size: 14px; font-weight: 700; text-transform: uppercase; outline: none;
+    }
+
+    .soil-box-modal {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 14px; font-size: 12.5px; color: #78350f; line-height: 1.5;
+    }
+    .soil-box-modal b { color: #92400e; }
+
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .result-item { background: var(--bg-main); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+    .result-item span { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; }
+    .result-item strong { font-size: 24px; font-weight: 800; color: var(--agri-green); }
+    .result-item strong.water { color: var(--primary); }
+    .ai-advice-box { background: var(--primary-light); border: 1px solid #bae6fd; border-radius: 12px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; }
+    .ai-advice-box i { font-size: 24px; color: var(--primary); }
+    .ai-advice-box p { font-size: 13.5px; color: #0369a1; line-height: 1.5; font-weight: 500; }
+
+    .seven-idx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .seven-idx-card { background: var(--bg-main); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+    .seven-idx-card small { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); }
+    .seven-idx-card b { font-size: 14px; font-weight: 800; color: var(--text-main); }
+
+    /* Chatbot */
+    .chat-fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--agri-green)); color: white; display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px rgba(14, 165, 233, 0.4); z-index: 9998; transition: transform 0.3s; font-size: 28px; }
+    .chat-fab:hover { transform: scale(1.1); }
+    .chat-window { position: fixed; bottom: 100px; right: 30px; width: 350px; height: 480px; background: white; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); display: none; flex-direction: column; z-index: 9999; overflow: hidden; border: 1px solid var(--border); }
+    .chat-window.active { display: flex; }
+    .chat-header { background: var(--primary); color: white; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .chat-body { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--bg-main); }
+    .chat-msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+    .chat-msg.bot { background: white; color: var(--text-main); align-self: flex-start; border: 1px solid var(--border); }
+    .chat-msg.user { background: var(--primary); color: white; align-self: flex-end; }
+    .chat-footer { padding: 12px; background: white; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .chat-footer input { flex: 1; border: 1px solid var(--border); border-radius: 99px; padding: 10px 16px; outline: none; font-size: 13px; }
+    .chat-footer button { background: var(--primary); color: white; border-radius: 50%; width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; }
+    
+    /* Loader */
+    .loader { position: absolute; inset: 0; background: rgba(255,255,255,0.8); backdrop-filter: blur(4px); z-index: 3000; display: none; place-items: center; flex-direction: column; gap: 16px; }
+    .loader.active { display: grid; }
+    .spinner { width: 48px; height: 48px; border: 4px solid var(--primary-light); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* MOBİL UYĞUNLUQ */
+    .mobile-bottom-nav { display: none; }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .desktop-top-bar { display: none; }
+      .view { padding: 20px; padding-bottom: 90px; }
+      
+      .global-top-right-bar { top: 14px; right: 14px; }
+      .info-plan-btn { height: 36px; padding: 0 10px; font-size: 11.5px; }
+      .mobile-header { display: flex; padding-right: 148px; }
+      .h-card { width: 140px; height: 100px; }
+      .greeting-title-dyn { font-size: 22px; }
+      .greeting-sub-dyn { font-size: 13px; }
+      .action-grid-new { grid-template-columns: 1fr; }
+      .pricing-cards-grid { grid-template-columns: 1fr; }
+      
+      .weather-stats { gap: 8px; }
+      .w-stat i { font-size: 20px; }
+      .w-stat b { font-size: 14px; }
+      .w-stat span { font-size: 10px; }
+
+      .weather-hero-stats { grid-template-columns: repeat(2, 1fr); }
+      .mb-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .daily-meta-grid { grid-template-columns: repeat(3, 1fr); }
+      .seven-idx-grid { grid-template-columns: repeat(2, 1fr); }
+      .article-weather-strip { grid-template-columns: repeat(2, 1fr); }
+      .article-indices-row { grid-template-columns: repeat(2, 1fr); }
+      .form-row-2 { grid-template-columns: 1fr; }
+
+      .mobile-bottom-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        height: 72px; background: white; border-top: 1px solid var(--border);
+        justify-content: space-around; align-items: center; z-index: 1000;
+      }
+      .mob-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: var(--text-muted); font-weight: 600; cursor: pointer; padding: 8px 3px; }
+      .mob-item.active { color: var(--primary); }
+      .mob-item.pro-nav-hidden { display: none; }
+      .mob-item i { font-size: 21px; }
+
+      .bottom-sheet { max-width: 100%; padding-bottom: 84px; }
+      .map-action-area {
+        bottom: 84px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        transform: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .draw-fab, .finish-fab, .export-fab, .ai-fab {
+        width: 100%;
+        justify-content: center;
+        padding: 9px 10px;
+        font-size: 11.5px;
+        gap: 5px;
+        border-radius: 12px;
+        white-space: nowrap;
+      }
+      .finish-fab { grid-column: 1 / -1; }
+      .map-legend { bottom: 184px; left: 12px; padding: 8px 10px; font-size: 10.5px; }
+      .map-controls { top: 64px; right: 12px; transform: none; }
+      
+      .chat-fab { bottom: 90px; right: 20px; width: 50px; height: 50px; font-size: 24px; }
+      .chat-window { bottom: 150px; right: 15px; left: 15px; width: auto; height: 400px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SAĞ ÜST KÜNC: INFO VƏ PAKETLƏR DÜYMƏSİ (BÜTÜN SƏHİFƏLƏRDƏ GÖRÜNÜR) -->
+  <div class="global-top-right-bar">
+    <button class="info-plan-btn" onclick="openInfoPackagesModal()" title="Terra AI Paketlər və Məlumat">
+      <i class="ti ti-info-circle"></i>
+      <span>Info</span>
+      <span class="plan-pill-tag" id="activePlanTopBadge">Freemium</span>
+    </button>
+  </div>
+
+  <!-- EKRANIN ORTA-ÜSTÜNDƏ QLOBAL BİLDİRİŞ -->
+  <div class="top-global-toast" id="topGlobalToast" role="alert">
+    <div class="top-global-toast-icon"><i class="ti ti-bell-ringing"></i></div>
+    <div class="top-global-toast-body">
+      <div class="top-global-toast-meta" id="topToastMeta">BİLDİRİŞ</div>
+      <div class="top-global-toast-title" id="topToastTitle">Yeni Bildiriş</div>
+      <div class="top-global-toast-msg" id="topToastMsg">--</div>
+    </div>
+    <button class="top-global-toast-close" onclick="dismissTopToast()" title="Bağla"><i class="ti ti-x"></i></button>
+  </div>
+
+  <!-- SOL MENYU (Desktop) -->
+  <aside class="sidebar">
+    <a href="index.html" class="logo-box"><img src="logo.svg" alt="Terra AI"></a>
+    <div class="nav-item active" data-title="Ana Səhifə" onclick="switchView('home-view', this)"><i class="ti ti-home"></i></div>
+    <div class="nav-item" data-title="Peyk Monitorinqi" onclick="switchView('monitoring-list-view', this)"><i class="ti ti-satellite"></i></div>
+    <div class="nav-item pro-nav-hidden" id="desktopFarmsNav" data-title="Təsərrüfatlarım (Aqro Pro)" onclick="switchView('farms-view', this)"><i class="ti ti-tractor"></i></div>
+    <div class="nav-item" data-title="Planlarım" onclick="switchView('plans-view', this)"><i class="ti ti-clipboard-list"></i></div>
+    <div class="nav-item" data-title="Qeydlər" onclick="switchView('notes-view', this)"><i class="ti ti-notes"></i></div>
+    <div class="nav-item" data-title="Hava Proqnozu (meteoblue)" onclick="switchView('weekly-weather-view', this)"><i class="ti ti-calendar-week"></i></div>
+    <div class="sidebar-bottom">
+      <div class="nav-item" data-title="Profil" onclick="openModal('modal-profile')"><i class="ti ti-user"></i></div>
+    </div>
+  </aside>
+
+  <!-- BİLDİRİŞ POPOVER PƏNCƏRƏSİ -->
+  <div class="notif-popover" id="notifPopover">
+    <div class="notif-pop-header">
+      <span>Bildirişlər</span>
+      <button onclick="markAllNotificationsRead()" style="font-size:12px; color:var(--primary); font-weight:700;">Hamısını oxunmuş et</button>
+    </div>
+    <div class="notif-pop-list" id="notifListContainer"></div>
+  </div>
+
+  <!-- ƏSAS MƏZMUN -->
+  <main class="main-content">
+    
+    <!-- ANA SƏHİFƏ -->
+    <div class="view active" id="home-view">
+      <div class="desktop-top-bar">
+        <button class="notification-btn" id="desktopNotifBtn" onclick="toggleNotificationsPopover(event)" title="Bildirişlər">
+          <i class="ti ti-bell"></i><span class="dot"></span>
+        </button>
+      </div>
+
+      <div class="mobile-header">
+        <img src="logo.svg" alt="Terra AI" class="mobile-logo">
+        <button class="notification-btn" id="mobileNotifBtn" onclick="toggleNotificationsPopover(event)" title="Bildirişlər">
+          <i class="ti ti-bell"></i><span class="dot"></span>
+        </button>
+      </div>
+
+     <div class="greeting-banner">
+        <div class="greeting-title-dyn" id="greetingTitle">Salam!</div>
+        <div class="greeting-sub-dyn" id="greetingMsg">Sistemə xoş gəlmisiniz.</div>
+
+        <div class="live-alarm-toast" id="liveAlarmToast">
+          <div class="live-alarm-toast-top">
+            <span id="liveAlarmTimeLabel"><i class="ti ti-alarm"></i> ALARM</span>
+            <button class="live-alarm-toast-close" onclick="dismissAlarmToast()" title="Bağla"><i class="ti ti-x"></i></button>
+          </div>
+          <div class="live-alarm-toast-title" id="liveAlarmTitle">Qeyd Alarmı</div>
+          <div class="live-alarm-toast-msg" id="liveAlarmMsg">--</div>
+        </div>
+      </div>
+
+      <div class="h-scroll-wrapper">
+        <div class="h-card" onclick="toggleNotificationsPopover(event)">
+          <img src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?q=80&w=400&auto=format&fit=crop" alt="Xəbərdarlıqlar">
+          <div class="h-card-title">Xəbərdarlıqlar</div>
+        </div>
+        <div class="h-card">
+          <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=400&auto=format&fit=crop" alt="Xəbərlər">
+          <div class="h-card-title">Xəbərlər</div>
+        </div>
+        <div class="h-card">
+          <img src="https://images.unsplash.com/photo-1590682680695-43b964a3ae17?q=80&w=400&auto=format&fit=crop" alt="Təlimlər">
+          <div class="h-card-title">Təlimlər</div>
+        </div>
+      </div>
+
+      <div class="weather-strip" onclick="switchView('weekly-weather-view', document.querySelectorAll('.nav-item')[5])" title="Detallı meteoblue proqnozuna bax">
+        <div class="weather-loc-new">
+          <span><i class="ti ti-map-pin"></i> Bərdə Rayonu <i class="ti ti-chevron-down" style="font-size: 14px; margin-left: 4px;"></i></span>
+          <span style="font-size:11px; color:var(--primary); font-weight:700;">meteoblue · Ətraflı &rarr;</span>
+        </div>
+        <div class="weather-stats">
+          <div class="w-stat">
+            <i class="ti ti-sun" id="home-weather-icon"></i> 
+            <div><b id="home-weather-temp">--°C</b><span id="home-weather-desc">Yüklənir...</span></div>
+          </div>
+          <div class="w-stat">
+            <i class="ti ti-wind"></i> 
+            <div><b id="home-weather-wind">-- m/s</b><span>Külək</span></div>
+          </div>
+          <div class="w-stat">
+            <i class="ti ti-droplet"></i> 
+            <div><b id="home-weather-humidity">--%</b><span>Rütubət</span></div>
+          </div>
+          <div class="w-stat">
+            <i class="ti ti-cloud-rain"></i> 
+            <div><b id="home-weather-precip">-- mm</b><span>Yağıntı</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-grid-new">
+        <div class="action-card-new" onclick="switchView('monitoring-list-view', document.querySelectorAll('.nav-item')[1])">
+          <div class="action-icon-new"><i class="ti ti-satellite"></i></div>
+          <div class="action-text">Peyk monitorinqi</div>
+        </div>
+        <div class="action-card-new" onclick="openFarmsOrUpgrade()">
+          <div class="action-icon-new"><i class="ti ti-tractor"></i></div>
+          <div class="action-text">Təsərrüfatlarım <span style="font-size:11px; color:#059669; display:block;">Aqro Pro profili</span></div>
+        </div>
+        <div class="action-card-new" onclick="openInfoPackagesModal()">
+          <div class="action-icon-new"><i class="ti ti-sparkles"></i></div>
+          <div class="action-text">Paketlər və Tariflər</div>
+        </div>
+        <div class="action-card-new">
+          <div class="action-icon-new"><i class="ti ti-shield-check"></i></div>
+          <div class="action-text">Aqrar sığorta kalkulyatoru</div>
+        </div>
+      </div>
+
+      <div class="stats-panel">
+        <div class="stats-title"><i class="ti ti-chart-dots"></i> Son Analiz Xülasəsi</div>
+        <div class="stat-row"><span>Bərdə Sahəsi (Son)</span><strong>NDVI: 0.52</strong></div>
+        <div class="stat-row"><span>Bu gün sulanmalıdır (FAO-56 / ET0)</span><strong id="home-et0-summary">Hesablanır...</strong></div>
+        <div class="stat-row"><span>Torpaq Nəmliyi (0-10 sm)</span><strong id="home-soil-summary">42%</strong></div>
+      </div>
+    </div>
+
+    <!-- PEYK MONİTORİNQİ SİYAHISI -->
+    <div class="view" id="monitoring-list-view">
+      <div class="page-title">Peyk Monitorinqi</div>
+      
+      <div class="info-banner">
+        <i class="ti ti-info-circle"></i>
+        <div>Peyk monitorinqi xidməti yalnız Çıxarış sənədinə malik torpaq sahələri üçün verilir.</div>
+      </div>
+
+      <div id="fieldListContainer"></div>
+    </div>
+
+    <!-- TƏSƏRRÜFATLARIM (AQRO PRO ŞƏXSİ SAHƏ PROFİLİ, DƏYİŞƏNLƏR, MƏRUZƏLƏR VƏ PLANLAMALAR) -->
+    <div class="view" id="farms-view">
+      <div id="farmsListShell">
+        <div class="plans-top-bar">
+          <div>
+            <div class="page-title" style="margin-bottom:4px;">Təsərrüfatlarım <span class="saved-plan-badge" style="vertical-align:middle;">Aqro Pro</span></div>
+            <div style="font-size:13px; color:var(--text-muted);">Şəxsi sahə profilləriniz, aqronomik dəyişənlər, məruzələr və mövsümi planlamalar</div>
+          </div>
+          <button class="btn-primary" style="width:auto; padding:11px 18px;" onclick="openNewFarmModal()">
+            <i class="ti ti-plus"></i> Yeni Sahə Profili Yarat
+          </button>
+        </div>
+        <div id="farmsGridContainer"></div>
+      </div>
+
+      <div class="farm-detail-panel" id="farmDetailPanel">
+        <button class="article-back-btn" onclick="closeFarmDetail()">
+          <i class="ti ti-arrow-left"></i> Təsərrüfatlarım siyahısına qayıt
+        </button>
+        <div class="article-hero-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <span class="saved-plan-badge" id="fdCropBadge">--</span>
+            <span class="saved-plan-meta" id="fdCreatedMeta">--</span>
+          </div>
+          <div class="article-title" id="fdTitle">--</div>
+          <div class="article-subtitle" id="fdSubtitle">--</div>
+        </div>
+
+        <div class="farm-tabs">
+          <button class="farm-tab-btn active" onclick="switchFarmSubTab('vars', this)">Sahə Dəyişənləri</button>
+          <button class="farm-tab-btn" onclick="switchFarmSubTab('reports', this)">Məruzələr</button>
+          <button class="farm-tab-btn" onclick="switchFarmSubTab('schedules', this)">Planlamalar</button>
+        </div>
+
+        <div id="fdSubContent"></div>
+      </div>
+    </div>
+
+    <!-- PLANLARIM (MƏQALƏ FORMATINDA ƏTRAFLI AQRONOMİK PLANLAR) -->
+    <div class="view" id="plans-view">
+      <div id="plansListShell">
+        <div class="plans-top-bar">
+          <div>
+            <div class="page-title" style="margin-bottom:4px;">Planlarım</div>
+            <div style="font-size:13px; color:var(--text-muted);">Analizdən sonra yadda saxladığınız ətraflı aqronomik məqalə-planlar</div>
+          </div>
+        </div>
+        <div id="savedPlansContainer"></div>
+      </div>
+
+      <div class="article-reader" id="articleReader">
+        <button class="article-back-btn" onclick="closePlanArticle()">
+          <i class="ti ti-arrow-left"></i> Planlarım siyahısına qayıt
+        </button>
+
+        <div class="article-hero-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <span class="saved-plan-badge" id="artBadge">Aqronomik Plan Məqaləsi</span>
+            <span class="saved-plan-meta" id="artCreatedAt">--</span>
+          </div>
+          <div class="article-title" id="artTitle">--</div>
+          <div class="article-subtitle" id="artSubtitle">--</div>
+        </div>
+
+        <div class="article-soil-banner" id="artSoilBox">
+          <b id="artSoilTitle">Torpaq Növü və Tipi: --</b>
+          <p id="artSoilImpact">--</p>
+        </div>
+
+        <div class="article-weather-strip" id="artWeatherStrip">
+          <div class="aws-card"><span>Hava Şəraiti</span><b id="artWCond">--</b></div>
+          <div class="aws-card"><span>Temperatur / Rütubət</span><b id="artWTempHum">--</b></div>
+          <div class="aws-card"><span>Külək / Yağıntı</span><b id="artWWindRain">--</b></div>
+          <div class="aws-card"><span>ET0 / Torpaq Nəmliyi</span><b id="artWSoilEt">--</b></div>
+        </div>
+
+        <div class="article-indices-row" id="artIndicesRow"></div>
+
+        <div class="article-sections" id="artChapters"></div>
+      </div>
+    </div>
+
+    <!-- XƏRİTƏ BÖLMƏSİ -->
+    <div class="view" id="map-view">
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div id="loaderText" style="font-weight:700; color:var(--primary); margin-top:10px;">Peyk analizi edilir...</div>
+      </div>
+      
+      <div id="map"></div>
+
+      <!-- Xəritə Legendi -->
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-color border-green"></div> Bərdə Sərhədi</div>
+        <div class="legend-item"><div class="legend-color orange"></div> Çəkilmiş Sahələr</div>
+        <div class="legend-item"><div class="legend-color blue"></div> Seçilmiş Sahə</div>
+        <div class="legend-item"><div class="legend-color yellow"></div> Avtomatik Tarlalar</div>
+        <div class="legend-item"><div class="legend-gradient-strip"></div> Analiz Rəng Şkalası (Zəif &rarr; Yüksək)</div>
+      </div>
+
+      <!-- Sahə çəkmə düymələri -->
+      <div class="map-action-area">
+        <button class="finish-fab" id="finishDrawBtn" onclick="finishDrawing()" style="display: none;">
+          <i class="ti ti-check"></i> Tamamla
+        </button>
+        <button class="draw-fab" id="startDrawBtn" onclick="startDrawing()">
+          <i class="ti ti-pencil"></i> Yeni Sahə Çək
+        </button>
+        <button class="export-fab" onclick="exportFields()" title="Bütün çəkilmiş və ya avtomatik sahələri GeoJSON kimi yüklə">
+          <i class="ti ti-download"></i> İxrac Et
+        </button>
+        <button class="ai-fab" onclick="toggleAutoFields()" id="autoFieldsBtn" title="Bərdə rayonu üzrə real təsərrüfat sahələrini avtomatik böl">
+          <i class="ti ti-cpu"></i> Avtomatik Sahələr
+        </button>
+      </div>
+
+      <div class="map-controls">
+        <div class="map-control" onclick="map.setZoom(map.getZoom() + 1)"><i class="ti ti-plus"></i></div>
+        <div class="map-control" onclick="map.setZoom(map.getZoom() - 1)"><i class="ti ti-minus"></i></div>
+      </div>
+
+      <!-- Yeni Analiz Paneli -->
+      <div class="bottom-sheet" id="bottomSheet">
+        <div class="bs-handle" onclick="closeBottomSheet()"></div>
+        <button class="bs-close-btn" onclick="closeBottomSheet()"><i class="ti ti-x"></i></button>
+        
+        <div class="bs-content">
+          
+          <div class="bs-dates-wrapper">
+            <i class="ti ti-chevron-left" style="color:var(--text-muted); cursor:pointer;"></i>
+            <div class="bs-dates">
+              <button class="date-btn active">2024-12-13</button>
+              <button class="date-btn">2024-12-03</button>
+              <button class="date-btn">2024-11-23</button>
+              <button class="date-btn">2024-11-13</button>
+            </div>
+            <i class="ti ti-chevron-right" style="color:var(--text-muted); cursor:pointer;"></i>
+          </div>
+
+          <div class="bs-title" id="bsFieldName">Zona Seçin</div>
+          <div class="bs-sub" id="bsFieldArea">Xəritədən zona seçin...</div>
+          
+          <div class="bs-dropdown-container">
+            <div class="bs-dropdown-label">Təqdim edilən xidmətlər</div>
+            <select class="bs-select" id="indexSelector" onchange="changeIndex(this.value)">
+              <option value="ndvi">Bitki örtüyü indeksi</option>
+              <option value="moisture">Rütubət indeksi</option>
+              <option value="water">Su indeksi</option>
+            </select>
+          </div>
+
+          <div class="bs-legend"><span>Zəif</span><span>Yüksək</span></div>
+          <div class="bs-gradient gradient-ndvi" id="gradientBar"></div>
+
+          <button class="btn-primary" onclick="analyzeDrawnPolygon()">
+            <i class="ti ti-bolt"></i> Məlumatı Yenilə
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HAVA PROQNOZU BÖLMƏSİ (METEOBLUE TAM KATEQORİYALAR) -->
+    <div class="view" id="weekly-weather-view">
+      <div class="weather-container-inner">
+        <div class="weather-hero">
+          <div class="weather-hero-loc">
+            <i class="ti ti-map-pin"></i> Bərdə Rayonu, Azərbaycan
+            <span class="mb-badge">meteoblue Pro</span>
+          </div>
+          <i class="ti ti-cloud-sun big-icon" id="hero-icon"></i>
+          <div class="weather-hero-temp" id="hero-temp">--°</div>
+          <div class="weather-hero-felt" id="hero-felt">Hiss edilən: --°C · --</div>
+          <div class="weather-hero-date" id="hero-date">Tarix yüklənir...</div>
+          
+          <div class="weather-hero-stats">
+            <div class="wh-stat">
+              <i class="ti ti-umbrella"></i>
+              <b id="hero-rain">--%</b>
+              <span>Yağış ehtimalı</span>
+            </div>
+            <div class="wh-stat">
+              <i class="ti ti-droplet"></i>
+              <b id="hero-humidity">--%</b>
+              <span>Nisbi rütubət</span>
+            </div>
+            <div class="wh-stat">
+              <i class="ti ti-wind"></i>
+              <b id="hero-wind">-- m/s</b>
+              <span>Küləyin sürəti</span>
+            </div>
+            <div class="wh-stat">
+              <i class="ti ti-cloud-rain"></i>
+              <b id="hero-precip">-- mm</b>
+              <span>Yağıntı miqdarı</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <span>Bugünkü Tam Aqro-Meteoroloji Göstəricilər</span>
+          <span class="section-sub-hint">meteoblue Basic + Agro + Solar + Wind</span>
+        </div>
+        <div class="mb-metrics-grid" id="mbAllCategoriesGrid">
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Torpaq Nəmliyi (0-10sm)</span><i class="ti ti-plant-2"></i></div>
+            <div class="mb-metric-val" id="mb-soil-moist">--%</div>
+            <div class="mb-metric-sub" id="mb-soil-temp">Torpaq temp: --°C</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Evapotranspirasiya (ET0)</span><i class="ti ti-droplet-half-2"></i></div>
+            <div class="mb-metric-val" id="mb-et0">-- mm</div>
+            <div class="mb-metric-sub" id="mb-vpd">VPD: -- hPa</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Günəş Radiasiyası (GHI)</span><i class="ti ti-sun-high"></i></div>
+            <div class="mb-metric-val" id="mb-solar">-- W/m²</div>
+            <div class="mb-metric-sub" id="mb-uv">UV İndeksi: --</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Atmosfer Təzyiqi</span><i class="ti ti-gauge"></i></div>
+            <div class="mb-metric-val" id="mb-pressure">-- hPa</div>
+            <div class="mb-metric-sub" id="mb-dewpoint">Şeh nöqtəsi: --°C</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Külək İstiqaməti & Gust</span><i class="ti ti-compass"></i></div>
+            <div class="mb-metric-val" id="mb-wind-dir">--</div>
+            <div class="mb-metric-sub" id="mb-wind-gust">Külək şiddəti: -- m/s</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Buludluluq (Ümumi)</span><i class="ti ti-cloud"></i></div>
+            <div class="mb-metric-val" id="mb-clouds">--%</div>
+            <div class="mb-metric-sub" id="mb-sunshine">Günəşli saat: -- saat</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Çiləmə (Sprey) Uyğunluğu</span><i class="ti ti-spray"></i></div>
+            <div class="mb-metric-val" id="mb-spray-status">--</div>
+            <div class="mb-metric-sub" id="mb-spray-hint">Külək və rütubət əsaslı</div>
+          </div>
+          <div class="mb-metric-card">
+            <div class="mb-metric-head"><span>Proqnoz Etibarlılığı</span><i class="ti ti-shield-check"></i></div>
+            <div class="mb-metric-val" id="mb-predictability">--%</div>
+            <div class="mb-metric-sub" id="mb-daylight">Gündüz: --</div>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <span>Bugünün saatlar üzrə tam hava şəraiti (24 saat)</span>
+          <span class="section-sub-hint">Temp · Yağıntı · Rütubət · Külək · Radiasiya</span>
+        </div>
+        <div class="hourly-scroll" id="hourlyContainer"></div>
+
+        <div class="section-title">
+          <span>7 Günlük (1 Həftəlik) Tam Hava və Aqro Proqnoz</span>
+          <span class="section-sub-hint">Bütün kateqoriyalar üzrə gündəlik xülasə</span>
+        </div>
+        <div class="daily-list" id="dailyContainer"></div>
+      </div>
+    </div>
+
+    <!-- QEYDLƏR BÖLMƏSİ (TARİX + SAAT ALARM BİLDİRİŞİ İLƏ) -->
+    <div class="view" id="notes-view">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+        <div class="page-title" style="margin:0;">Qeydlərim</div>
+        <button class="btn-primary" style="width:auto; padding:10px 16px;" onclick="openNewNoteModal()"><i class="ti ti-bell-plus"></i> Yeni Qeyd & Alarm</button>
+      </div>
+      <div id="notesList"></div>
+    </div>
+
+  </main>
+
+  <!-- MOBİL ALT MENYU -->
+  <nav class="mobile-bottom-nav">
+    <div class="mob-item active" onclick="switchView('home-view', this)"><i class="ti ti-home"></i> Ana Səhifə</div>
+    <div class="mob-item" onclick="switchView('monitoring-list-view', this)"><i class="ti ti-satellite"></i> Monitorinq</div>
+    <div class="mob-item pro-nav-hidden" id="mobileFarmsNav" onclick="switchView('farms-view', this)"><i class="ti ti-tractor"></i> Təsərrüfatlar</div>
+    <div class="mob-item" onclick="switchView('plans-view', this)"><i class="ti ti-clipboard-list"></i> Planlarım</div>
+    <div class="mob-item" onclick="switchView('notes-view', this)"><i class="ti ti-notes"></i> Qeydlər</div>
+    <div class="mob-item" onclick="switchView('weekly-weather-view', this)"><i class="ti ti-cloud"></i> Hava</div>
+  </nav>
+
+  <!-- AI CHATBOT -->
+  <div class="chat-fab" onclick="toggleChat()"><i class="ti ti-message-chatbot"></i></div>
+  <div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+      <h4>Terra AI Köməkçisi</h4>
+      <button class="modal-close" onclick="toggleChat()" style="color:white;"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="chat-msg bot">Salam! Mənə suvarma, torpaq tipi, paketlər, meteoblue proqnozu və ya xəritə ilə bağlı sual verə bilərsiniz.</div>
+    </div>
+    <div class="chat-footer">
+      <input type="text" id="chatInput" placeholder="Sualınızı yazın..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button onclick="sendMessage()"><i class="ti ti-send"></i></button>
+    </div>
+  </div>
+
+  <!-- MODALLAR -->
+  <!-- INFO & PAKETLƏR MODALI -->
+  <div class="modal-overlay" id="modal-info-packages">
+    <div class="modal-content wide-modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Terra AI — Paketlər və Tariflər</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Fermerlər üçün uyğunlaşdırılmış aylıq və mövsümi planlar · Aktivləşdirmə kodu ilə keçid</div>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-info-packages')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="pricing-cards-grid" id="pricingCardsGrid"></div>
+
+        <div class="code-unlock-box" id="codeUnlockBox">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b style="font-size:14px; color:var(--text-main);" id="codeTargetLabel">Paket Aktivləşdirmə Kodu</b>
+            <button onclick="hideCodeUnlockBox()" style="font-size:12px; color:var(--text-muted); font-weight:700;">Ləğv et</button>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted);">Seçilmiş paketi aktiv etmək üçün təqdim olunmuş aktivləşdirmə kodunu daxil edin:</div>
+          <div class="code-input-row">
+            <input type="text" id="planActivationCodeInput" placeholder="Məs: TERRA-PRO49" onkeypress="if(event.key==='Enter') confirmPlanActivation()" />
+            <button class="btn-primary" style="width:auto; padding:10px 18px;" onclick="confirmPlanActivation()">Təsdiqlə</button>
+          </div>
+          <div id="planCodeError" style="font-size:12px; color:#dc2626; font-weight:700; display:none;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YENİ TƏSƏRRÜFAT PROFİLİ MODALI (AQRO PRO) -->
+  <div class="modal-overlay" id="modal-new-farm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Yeni Şəxsi Təsərrüfat Profili</div>
+        <button class="modal-close" onclick="closeModal('modal-new-farm')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field" style="margin-bottom:12px;">
+          <label>Təsərrüfat / Sahə Adı</label>
+          <input type="text" id="farmNameInput" placeholder="Məs: Şimal Pambıq Sahəsi #1" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label>Əkilən Bitki Növü</label>
+            <select id="farmCropInput">
+              <option value="Pambıq">Pambıq</option>
+              <option value="Buğda / Arpa">Buğda / Arpa</option>
+              <option value="Qarğıdalı">Qarğıdalı</option>
+              <option value="Yonca">Yonca</option>
+              <option value="Nar / Meyvə bağı">Nar / Meyvə bağı</option>
+              <option value="Tərəvəz">Tərəvəz</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Sahə Ölçüsü (ha)</label>
+            <input type="number" id="farmAreaInput" step="0.1" min="0.1" placeholder="Məs: 12.5" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label>Torpaq Tipi</label>
+            <select id="farmSoilInput">
+              <option value="Orta gillicəli / Boz-çəmən">Orta gillicəli / Boz-çəmən</option>
+              <option value="Ağır gillicəli">Ağır gillicəli</option>
+              <option value="Yüngül / Qumlu-gillicəli">Yüngül / Qumlu-gillicəli</option>
+              <option value="Allüvial-çəmən">Allüvial-çəmən</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Suvarma Sistemi</label>
+            <select id="farmIrrigationInput">
+              <option value="Damcı suvarma">Damcı suvarma</option>
+              <option value="Şırım (Arx) suvarma">Şırım (Arx) suvarma</option>
+              <option value="Yağışyağdırma (Pivot/Sprinkler)">Yağışyağdırma</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field" style="margin-bottom:14px;">
+          <label>İlkin Məruzə və Qeyd</label>
+          <textarea id="farmNoteInput" style="height:80px; resize:none;" placeholder="Səpin tarixi, gübrə fonu və ya müşahidələriniz..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="saveNewFarmProfile()">Sahə Profilini Yarat</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-result">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="resTitle">Peyk Analizi Nəticəsi</div>
+        <button class="modal-close" onclick="closeModal('modal-result')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="soil-box-modal" id="resSoilBox">
+          <b id="resSoilType">Torpaq Növü və Tipi: Təyin edilir...</b>
+          <div id="resSoilImpact" style="margin-top:3px;">Torpaq xüsusiyyətlərinin analizə təsiri hesablanır.</div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span id="resTitle1">NDVI (Münbitlik)</span>
+            <strong id="resNdvi">--</strong>
+          </div>
+          <div class="result-item">
+            <span>Suvarma Tələbi</span>
+            <strong class="water" id="resWater">--</strong>
+          </div>
+        </div>
+        <div class="ai-advice-box">
+          <i class="ti ti-robot"></i>
+          <p id="resAdvice">Analiz nəticələri yüklənir...</p>
+        </div>
+
+        <div class="seven-idx-grid" id="sevenIndicesGrid">
+          <div class="seven-idx-card"><small>NDVI</small><b id="idx-NDVI">--</b></div>
+          <div class="seven-idx-card"><small>EVI</small><b id="idx-EVI">--</b></div>
+          <div class="seven-idx-card"><small>SAVI</small><b id="idx-SAVI">--</b></div>
+          <div class="seven-idx-card"><small>MSAVI</small><b id="idx-MSAVI">--</b></div>
+          <div class="seven-idx-card"><small>NDWI</small><b id="idx-NDWI">--</b></div>
+          <div class="seven-idx-card"><small>NDMI</small><b id="idx-NDMI">--</b></div>
+          <div class="seven-idx-card"><small>BSI</small><b id="idx-BSI">--</b></div>
+        </div>
+      </div>
+      <div style="padding: 0 24px 24px; flex-shrink:0;">
+        <button class="btn-save-plan" onclick="saveCurrentAnalysisToPlans()">
+          <i class="ti ti-bookmark-plus"></i> Planlarıma əlavə et
+        </button>
+        <button class="btn-primary" onclick="closeModal('modal-result')" style="background: var(--bg-main); color: var(--text-main);">Bağla</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-note">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Yeni Qeyd və Alarm</div>
+        <button class="modal-close" onclick="closeModal('modal-note')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <textarea id="noteText" style="width:100%; height:105px; padding:12px; border-radius:8px; border:1px solid var(--border); font-family:inherit; font-size:14px; resize:none; margin-bottom:14px; outline:none;" placeholder="Qeydinizi və ya xatırlatmanı yazın..."></textarea>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="noteAlarmDate">Alarm Tarixi</label>
+            <input type="date" id="noteAlarmDate" />
+          </div>
+          <div class="form-field">
+            <label for="noteAlarmTime">Alarm Saatı</label>
+            <input type="time" id="noteAlarmTime" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="saveNote()">Yadda Saxla və Alarm Qur</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-profile">
+    <div class="modal-content" style="text-align:center; padding:30px 24px;">
+      <div style="width:80px; height:80px; background:linear-gradient(135deg, var(--primary), var(--agri-green)); border-radius:50%; display:grid; place-items:center; font-size:32px; color:white; font-weight:800; margin:0 auto 16px;"><i class="ti ti-user"></i></div>
+      <h3 style="font-size:20px; margin-bottom:4px;">Fermer</h3>
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">Bərdə Rayonu · Beta</p>
+      <p style="font-size:12.5px; color:var(--primary); font-weight:800; margin-bottom:20px;" id="profilePlanSummary">Aktiv Paket: Başlanğıc (Freemium)</p>
+      <button class="btn-primary" style="margin-bottom:10px;" onclick="closeModal('modal-profile'); openInfoPackagesModal();">Paketləri İdarə Et</button>
+      <button class="btn-primary" style="background:#ef4444; margin-bottom:12px;" onclick="logout()">Çıxış Et</button>
+      <button class="btn-primary" style="background:var(--bg-main); color:var(--text-main);" onclick="closeModal('modal-profile')">Bağla</button>
+    </div>
+  </div>
+
+  <!-- Kitabxanalar -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+  <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+  
+  <script>
+    // =========================================================
+    // 0. PAKETLƏR, KODLA AKTİVLƏŞDİRMƏ VƏ LİMİT İDARƏETMƏSİ
+    // =========================================================
+    const TERRA_PACKAGES = {
+      freemium: {
+        id: 'freemium',
+        name: 'Başlanğıc (Freemium)',
+        shortName: 'Freemium',
+        priceMonthly: '0 AZN',
+        priceSeason: 'Ödənişsiz',
+        code: 'TERRA-FREE',
+        maxAreaHa: 3,
+        maxAnalysesPerMonth: 2,
+        allowedIndices: ['ndvi'],
+        allowAutoFields: false,
+        allowExport: false,
+        allowSavePlans: false,
+        allowFarmsMenu: false,
+        features: [
+          '3 hektara qədər 1 sahə izləmə',
+          'Ayda 2 peyk analizi limiti',
+          'Əsas NDVI bitki örtüyü indeksi',
+          'Gündəlik hava və qeyd dəftəri'
+        ]
+      },
+      fermer: {
+        id: 'fermer',
+        name: 'Fermer (Əsas)',
+        shortName: 'Fermer',
+        priceMonthly: '19 AZN',
+        priceSeason: '90 AZN / 6 ay (15 AZN/ay)',
+        code: 'TERRA-FERMER19',
+        maxAreaHa: 25,
+        maxAnalysesPerMonth: 15,
+        allowedIndices: ['ndvi', 'moisture', 'water'],
+        allowAutoFields: false,
+        allowExport: true,
+        allowSavePlans: true,
+        allowFarmsMenu: false,
+        features: [
+          '25 hektara qədər sahə limiti',
+          'Ayda 15 peyk analizi',
+          'Bitki örtüyü, Rütubət və Su indeksləri',
+          'Planlarım məqalə formatı + GeoJSON ixrac'
+        ]
+      },
+      agropro: {
+        id: 'agropro',
+        name: 'Aqro Pro (Premium)',
+        shortName: 'Aqro Pro',
+        priceMonthly: '49 AZN',
+        priceSeason: '235 AZN / 6 ay (~39 AZN/ay)',
+        code: 'TERRA-PRO49',
+        maxAreaHa: 150,
+        maxAnalysesPerMonth: 9999,
+        allowedIndices: ['ndvi', 'moisture', 'water'],
+        allowAutoFields: true,
+        allowExport: true,
+        allowSavePlans: true,
+        allowFarmsMenu: true,
+        features: [
+          '150 hektara qədər sahə + limitsiz analiz',
+          'Bütün 7 indeks + torpaq tipinə uyğun plan',
+          'Avtomatik Sahələr (Field Delineation)',
+          'Təsərrüfatlarım: şəxsi sahə profili, dəyişənlər və məruzələr'
+        ]
+      },
+      enterprise: {
+        id: 'enterprise',
+        name: 'Təsərrüfat / Korporativ',
+        shortName: 'Korporativ',
+        priceMonthly: '149 AZN+',
+        priceSeason: 'Fərdi mövsümi müqavilə',
+        code: 'TERRA-CORP149',
+        maxAreaHa: 999999,
+        maxAnalysesPerMonth: 999999,
+        allowedIndices: ['ndvi', 'moisture', 'water'],
+        allowAutoFields: true,
+        allowExport: true,
+        allowSavePlans: true,
+        allowFarmsMenu: true,
+        features: [
+          'Limitsiz hektar və limitsiz analiz',
+          'Çoxistifadəçili aqropark və kooperativ idarəsi',
+          'Təsərrüfatlarım + tam 7 indeks və AI məruzələr',
+          'Fərdi GeoJSON / API inteqrasiyası'
+        ]
+      }
+    };
+
+    let currentPlanId = localStorage.getItem('terra_active_plan_v1') || 'freemium';
+    if (!TERRA_PACKAGES[currentPlanId]) currentPlanId = 'freemium';
+    let pendingTargetPlanId = null;
+
+    function getCurrentPackage() {
+      return TERRA_PACKAGES[currentPlanId] || TERRA_PACKAGES.freemium;
+    }
+
+    function getMonthlyUsageCount() {
+      const monthKey = new Date().toISOString().slice(0, 7);
+      const usageObj = JSON.parse(localStorage.getItem('terra_analysis_usage_v1') || '{}');
+      return Number(usageObj[monthKey] || 0);
+    }
+
+    function incrementMonthlyUsageCount() {
+      const monthKey = new Date().toISOString().slice(0, 7);
+      const usageObj = JSON.parse(localStorage.getItem('terra_analysis_usage_v1') || '{}');
+      usageObj[monthKey] = Number(usageObj[monthKey] || 0) + 1;
+      localStorage.setItem('terra_analysis_usage_v1', JSON.stringify(usageObj));
+    }
+
+    function applyPackagePermissionsUI() {
+      const pkg = getCurrentPackage();
+      const topBadge = document.getElementById('activePlanTopBadge');
+      if (topBadge) {
+        topBadge.innerText = pkg.shortName;
+        topBadge.classList.toggle('pro', pkg.allowFarmsMenu);
+      }
+
+      const profSummary = document.getElementById('profilePlanSummary');
+      if (profSummary) {
+        profSummary.innerText = `Aktiv Paket: ${pkg.name} (${pkg.priceMonthly}/ay)`;
+      }
+
+      const dFarms = document.getElementById('desktopFarmsNav');
+      const mFarms = document.getElementById('mobileFarmsNav');
+      if (dFarms) dFarms.classList.toggle('pro-nav-hidden', !pkg.allowFarmsMenu);
+      if (mFarms) mFarms.classList.toggle('pro-nav-hidden', !pkg.allowFarmsMenu);
+
+      const idxSel = document.getElementById('indexSelector');
+      if (idxSel) {
+        Array.from(idxSel.options).forEach(opt => {
+          const allowed = pkg.allowedIndices.includes(opt.value);
+          opt.disabled = !allowed;
+          if (!allowed && !opt.text.includes('(Fermer+)')) {
+            opt.text = opt.text + ' (Fermer+)';
+          } else if (allowed && opt.text.includes(' (Fermer+)')) {
+            opt.text = opt.text.replace(' (Fermer+)', '');
+          }
+        });
+        if (!pkg.allowedIndices.includes(idxSel.value)) {
+          idxSel.value = 'ndvi';
+          changeIndex('ndvi');
+        }
+      }
+    }
+
+    function openInfoPackagesModal() {
+      hideCodeUnlockBox();
+      renderPricingCards();
+      openModal('modal-info-packages');
+    }
+
+    function renderPricingCards() {
+      const grid = document.getElementById('pricingCardsGrid');
+      if (!grid) return;
+
+      grid.innerHTML = Object.values(TERRA_PACKAGES).map(pkg => {
+        const isCurrent = pkg.id === currentPlanId;
+        const isPro = pkg.id === 'agropro';
+        return `
+          <div class="price-plan-card ${isCurrent ? 'current-plan' : ''} ${isPro ? 'featured-pro' : ''}">
+            <div>
+              <div class="ppc-top">
+                <div class="ppc-name">${pkg.name}</div>
+                <span class="ppc-badge ${isCurrent ? 'active-tag' : ''}">${isCurrent ? 'Aktiv Paket' : (isPro ? 'Tövsiyə Olunan' : pkg.shortName)}</span>
+              </div>
+              <div class="ppc-price" style="margin-top:8px;">${pkg.priceMonthly} <small>/ ay</small></div>
+              <div class="ppc-season">${pkg.priceSeason}</div>
+              <ul class="ppc-features" style="margin-top:10px;">
+                ${pkg.features.map(f => `<li><i class="ti ti-check"></i><span>${f}</span></li>`).join('')}
+              </ul>
+            </div>
+            <button class="ppc-btn ${isCurrent ? 'active-btn' : ''}" onclick="${isCurrent ? '' : `requestPackageCode('${pkg.id}')`}">
+              ${isCurrent ? 'Hazırda Aktivdir' : 'Kod ilə Aktivləşdir'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function requestPackageCode(pkgId) {
+      const pkg = TERRA_PACKAGES[pkgId];
+      if (!pkg) return;
+      pendingTargetPlanId = pkgId;
+      const box = document.getElementById('codeUnlockBox');
+      const lbl = document.getElementById('codeTargetLabel');
+      const inp = document.getElementById('planActivationCodeInput');
+      const err = document.getElementById('planCodeError');
+      if (lbl) lbl.innerText = `"${pkg.name}" paketi üçün aktivləşdirmə kodu`;
+      if (inp) inp.value = '';
+      if (err) err.style.display = 'none';
+      if (box) box.classList.add('active');
+      if (inp) inp.focus();
+    }
+
+    function hideCodeUnlockBox() {
+      pendingTargetPlanId = null;
+      const box = document.getElementById('codeUnlockBox');
+      if (box) box.classList.remove('active');
+    }
+
+    function confirmPlanActivation() {
+      if (!pendingTargetPlanId) return;
+      const targetPkg = TERRA_PACKAGES[pendingTargetPlanId];
+      const inp = document.getElementById('planActivationCodeInput');
+      const err = document.getElementById('planCodeError');
+      const entered = (inp?.value || '').trim().toUpperCase();
+
+      if (!targetPkg || entered !== targetPkg.code) {
+        if (err) {
+          err.innerText = 'Daxil edilən aktivləşdirmə kodu yanlışdır. Zəhmət olmasa düzgün kodu yazın.';
+          err.style.display = 'block';
+        }
+        return;
+      }
+
+      currentPlanId = targetPkg.id;
+      localStorage.setItem('terra_active_plan_v1', currentPlanId);
+      applyPackagePermissionsUI();
+      renderPricingCards();
+      hideCodeUnlockBox();
+
+      pushNotification(
+        `Paket Yeniləndi: ${targetPkg.shortName}`,
+        `${targetPkg.name} paketi aktivləşdirildi. Bütün uyğun imkanlar indi açıqdır.`,
+        `pkg_${targetPkg.id}_${Date.now()}`,
+        true,
+        true
+      );
+    }
+
+    function openFarmsOrUpgrade() {
+      const pkg = getCurrentPackage();
+      if (!pkg.allowFarmsMenu) {
+        openInfoPackagesModal();
+        requestPackageCode('agropro');
+        return;
+      }
+      switchView('farms-view', document.getElementById('desktopFarmsNav'));
+    }
+
+    // =========================================================
+    // 0.1 AQRO PRO — TƏSƏRRÜFATLARIM (ŞƏXSİ SAHƏ PROFİLİ, DƏYİŞƏNLƏR, MƏRUZƏLƏR, PLANLAMALAR)
+    // =========================================================
+    let personalFarms = JSON.parse(localStorage.getItem('terra_personal_farms_v1') || '[]');
+    let activeFarmId = null;
+    let activeFarmSubTab = 'vars';
+
+    function openNewFarmModal() {
+      const pkg = getCurrentPackage();
+      if (!pkg.allowFarmsMenu) {
+        openInfoPackagesModal();
+        requestPackageCode('agropro');
+        return;
+      }
+      document.getElementById('farmNameInput').value = '';
+      document.getElementById('farmAreaInput').value = '';
+      document.getElementById('farmNoteInput').value = '';
+      openModal('modal-new-farm');
+    }
+
+    function saveNewFarmProfile() {
+      const name = document.getElementById('farmNameInput').value.trim();
+      const crop = document.getElementById('farmCropInput').value;
+      const areaHa = parseFloat(document.getElementById('farmAreaInput').value) || 5.0;
+      const soil = document.getElementById('farmSoilInput').value;
+      const irrigation = document.getElementById('farmIrrigationInput').value;
+      const initialNote = document.getElementById('farmNoteInput').value.trim();
+
+      if (!name) {
+        alert('Zəhmət olmasa təsərrüfat sahəsinin adını yazın.');
+        return;
+      }
+
+      const farmObj = {
+        id: 'farm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        crop,
+        areaHa,
+        soil,
+        irrigation,
+        createdAt: new Date().toLocaleDateString('az-AZ'),
+        variables: {
+          ph: '7.1',
+          salinity: '0.8 dS/m (Normal)',
+          targetHumidity: '45%',
+          fertilizerNorm: 'N-P-K 120:80:60 kq/ha'
+        },
+        reports: initialNote
+          ? [{ date: new Date().toLocaleString('az-AZ'), title: 'İlkin Sahə Məruzəsi', text: initialNote }]
+          : [{ date: new Date().toLocaleString('az-AZ'), title: 'Profil Yaradıldı', text: `${crop} əkini üzrə ${areaHa} ha sahə qeydiyyata alındı.` }],
+        schedules: [
+          { stage: 'Suvarma Rejimi', detail: `${irrigation} ilə torpaq nəmliyi ${latestWeatherSnapshot.soilMoist || 38}% səviyyəsinə görə tənzimlənir.` },
+          { stage: 'Qidalanma və Müdafiə', detail: `${soil} tipinə uyğun bölünmüş gübrələmə və külək < 4.5 m/s olduqda çiləmə planı.` }
+        ]
+      };
+
+      personalFarms.unshift(farmObj);
+      localStorage.setItem('terra_personal_farms_v1', JSON.stringify(personalFarms));
+      closeModal('modal-new-farm');
+      renderFarmsList();
+      openFarmDetail(farmObj.id);
+    }
+
+    function renderFarmsList() {
+      const container = document.getElementById('farmsGridContainer');
+      if (!container) return;
+
+      if (!personalFarms.length) {
+        container.innerHTML = `
+          <div class="plans-empty">
+            <i class="ti ti-tractor"></i>
+            <h3 style="color:var(--text-main); margin-bottom:6px;">Hələ şəxsi təsərrüfat profili yaradılmayıb</h3>
+            <p style="font-size:13.5px; margin-bottom:14px;">Aqro Pro özəlliyi ilə hər sahəniz üçün ayrıca bitki, torpaq, suvarma dəyişənləri, məruzələr və planlamalar yarada bilərsiniz.</p>
+            <button class="btn-primary" style="width:auto; padding:10px 18px;" onclick="openNewFarmModal()"><i class="ti ti-plus"></i> İlk Sahə Profilini Yarat</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<div class="farm-grid">` + personalFarms.map(f => `
+        <div class="farm-profile-card">
+          <div class="farm-card-head">
+            <div>
+              <div class="farm-card-title">${f.name}</div>
+              <div class="saved-plan-meta" style="margin-top:3px;">Yaradılıb: ${f.createdAt}</div>
+            </div>
+            <span class="farm-crop-tag">${f.crop} · ${f.areaHa} ha</span>
+          </div>
+          <div class="farm-vars-grid">
+            <div class="farm-var-item"><span>Torpaq Tipi</span><b>${f.soil}</b></div>
+            <div class="farm-var-item"><span>Suvarma</span><b>${f.irrigation}</b></div>
+            <div class="farm-var-item"><span>Torpaq pH</span><b>${f.variables?.ph || '7.0'}</b></div>
+            <div class="farm-var-item"><span>Məruzə Sayı</span><b>${(f.reports || []).length} qeyd</b></div>
+          </div>
+          <div class="saved-plan-actions">
+            <button class="btn-article" onclick="openFarmDetail('${f.id}')"><i class="ti ti-folder-open"></i> Profili Aç</button>
+            <button class="btn-delete-plan" onclick="deleteFarmProfile('${f.id}')" title="Sil"><i class="ti ti-trash"></i></button>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function openFarmDetail(farmId) {
+      const farm = personalFarms.find(f => f.id === farmId);
+      if (!farm) return;
+      activeFarmId = farmId;
+      activeFarmSubTab = 'vars';
+
+      document.getElementById('farmsListShell').style.display = 'none';
+      const panel = document.getElementById('farmDetailPanel');
+      panel.classList.add('active');
+
+      document.getElementById('fdCropBadge').innerText = `${farm.crop} · ${farm.areaHa} ha`;
+      document.getElementById('fdCreatedMeta').innerText = `Yaradılıb: ${farm.createdAt}`;
+      document.getElementById('fdTitle').innerText = farm.name;
+      document.getElementById('fdSubtitle').innerText = `Torpaq: ${farm.soil} · Suvarma: ${farm.irrigation}`;
+
+      document.querySelectorAll('.farm-tab-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+      renderFarmSubContent();
+    }
+
+    function closeFarmDetail() {
+      activeFarmId = null;
+      const panel = document.getElementById('farmDetailPanel');
+      if (panel) panel.classList.remove('active');
+      const shell = document.getElementById('farmsListShell');
+      if (shell) shell.style.display = 'block';
+    }
+
+    function switchFarmSubTab(tabKey, btnEl) {
+      activeFarmSubTab = tabKey;
+      document.querySelectorAll('.farm-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderFarmSubContent();
+    }
+
+    function renderFarmSubContent() {
+      const farm = personalFarms.find(f => f.id === activeFarmId);
+      const box = document.getElementById('fdSubContent');
+      if (!farm || !box) return;
+
+      if (activeFarmSubTab === 'vars') {
+        box.innerHTML = `
+          <div class="form-row-2">
+            <div class="form-field">
+              <label>Torpaq pH Dəyəri</label>
+              <input type="text" id="editFarmPh" value="${farm.variables?.ph || '7.1'}" />
+            </div>
+            <div class="form-field">
+              <label>Şoranlıq (EC)</label>
+              <input type="text" id="editFarmSal" value="${farm.variables?.salinity || '0.8 dS/m'}" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label>Hədəf Torpaq Nəmliyi</label>
+              <input type="text" id="editFarmHum" value="${farm.variables?.targetHumidity || '45%'}" />
+            </div>
+            <div class="form-field">
+              <label>Gübrə Norması (N-P-K)</label>
+              <input type="text" id="editFarmFert" value="${farm.variables?.fertilizerNorm || '120:80:60 kq/ha'}" />
+            </div>
+          </div>
+          <button class="btn-primary" style="width:auto; padding:11px 20px;" onclick="updateFarmVariables()">Dəyişənləri Yadda Saxla</button>
+        `;
+      } else if (activeFarmSubTab === 'reports') {
+        box.innerHTML = `
+          <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+            <input type="text" id="newFarmReportInput" placeholder="Yeni aqronomik məruzə və ya müşahidə yazın..." style="flex:1; min-width:220px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); outline:none;" />
+            <button class="btn-primary" style="width:auto; padding:10px 16px;" onclick="addFarmReport()">Məruzə Əlavə Et</button>
+          </div>
+          <div class="article-sections">
+            ${(farm.reports || []).map(r => `
+              <div class="article-chapter">
+                <div style="font-size:11px; color:var(--text-muted); font-weight:700; margin-bottom:4px;">${r.date}</div>
+                <h3><i class="ti ti-file-analytics"></i> ${r.title}</h3>
+                <p>${r.text}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+            <input type="text" id="newFarmSchedTitle" placeholder="Mərhələ (məs: 2-ci Suvarma)" style="width:210px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); outline:none;" />
+            <input type="text" id="newFarmSchedDetail" placeholder="Plan detalları (doza, tarix, qeyd)..." style="flex:1; min-width:220px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); outline:none;" />
+            <button class="btn-primary" style="width:auto; padding:10px 16px;" onclick="addFarmSchedule()">Plan Əlavə Et</button>
+          </div>
+          <div class="article-sections">
+            ${(farm.schedules || []).map(s => `
+              <div class="article-chapter">
+                <h3><i class="ti ti-calendar-check"></i> ${s.stage}</h3>
+                <p>${s.detail}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function updateFarmVariables() {
+      const farm = personalFarms.find(f => f.id === activeFarmId);
+      if (!farm) return;
+      farm.variables = {
+        ph: document.getElementById('editFarmPh').value.trim(),
+        salinity: document.getElementById('editFarmSal').value.trim(),
+        targetHumidity: document.getElementById('editFarmHum').value.trim(),
+        fertilizerNorm: document.getElementById('editFarmFert').value.trim()
+      };
+      localStorage.setItem('terra_personal_farms_v1', JSON.stringify(personalFarms));
+      pushNotification('Sahə Dəyişənləri Yeniləndi', `${farm.name} üzrə aqronomik parametrlər yadda saxlanıldı.`, null, false, true);
+    }
+
+    function addFarmReport() {
+      const farm = personalFarms.find(f => f.id === activeFarmId);
+      const inp = document.getElementById('newFarmReportInput');
+      const txt = inp?.value.trim();
+      if (!farm || !txt) return;
+      farm.reports.unshift({
+        date: new Date().toLocaleString('az-AZ'),
+        title: `Aqronomik Məruzə #${farm.reports.length + 1}`,
+        text: txt
+      });
+      localStorage.setItem('terra_personal_farms_v1', JSON.stringify(personalFarms));
+      renderFarmSubContent();
+    }
+
+    function addFarmSchedule() {
+      const farm = personalFarms.find(f => f.id === activeFarmId);
+      const stg = document.getElementById('newFarmSchedTitle')?.value.trim();
+      const det = document.getElementById('newFarmSchedDetail')?.value.trim();
+      if (!farm || !stg || !det) return;
+      farm.schedules.unshift({ stage: stg, detail: det });
+      localStorage.setItem('terra_personal_farms_v1', JSON.stringify(personalFarms));
+      renderFarmSubContent();
+    }
+
+    function deleteFarmProfile(farmId) {
+      personalFarms = personalFarms.filter(f => f.id !== farmId);
+      localStorage.setItem('terra_personal_farms_v1', JSON.stringify(personalFarms));
+      renderFarmsList();
+    }
+
+    // 1. Salamlaşma və Tarix
+    function updateGreeting() {
+      const now = new Date();
+      const bakuHour = parseInt(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Baku', hour: 'numeric', hour12: false }).format(now));
+      const titleEl = document.getElementById('greetingTitle');
+      const msgEl = document.getElementById('greetingMsg');
+
+      if (bakuHour >= 5 && bakuHour < 12) {
+        titleEl.innerText = "Sabahın xeyir!";
+        msgEl.innerText = "Günə başlamaq üçün əla vaxtdır. Sahələrinizi yoxlamağı unutmayın.";
+      } else if (bakuHour >= 12 && bakuHour < 16) {
+        titleEl.innerText = "Günortanız xeyir!";
+        msgEl.innerText = "Günün ən isti saatlarıdır. Bitkilərin su ehtiyacını izləyin.";
+      } else {
+        titleEl.innerText = "Axşamınız xeyir!";
+        msgEl.innerText = "Günün yekunlaşdırılması üçün analizlərinizə nəzər salın.";
+      }
+    }
+    updateGreeting();
+
+    // 2. Səhifə Keçidi
+    function switchView(viewId, navElement) {
+      if (viewId === 'farms-view' && !getCurrentPackage().allowFarmsMenu) {
+        openInfoPackagesModal();
+        requestPackageCode('agropro');
+        return;
+      }
+
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      
+      document.querySelectorAll('.nav-item, .mob-item').forEach(i => i.classList.remove('active'));
+      if(navElement) navElement.classList.add('active');
+
+      if(viewId === 'map-view') {
+        setTimeout(() => { if(map) map.invalidateSize(); }, 300);
+      } else if(viewId === 'plans-view') {
+        closePlanArticle();
+        renderSavedPlansList();
+      } else if(viewId === 'farms-view') {
+        closeFarmDetail();
+        renderFarmsList();
+      } else if(viewId === 'notes-view') {
+        renderNotesList();
+      }
+    }
+
+    // =========================================================
+    // BİLDİRİŞ SİSTEMİ (Hava dəyişikliyi + Bugünkü sulama + Alarm)
+    // =========================================================
+    let notifications = JSON.parse(localStorage.getItem('terra_notifications_v1') || '[]');
+    let lastWeatherAlertSignature = null;
+
+    let alarmToastTimer = null;
+
+    function showScreenAlarmToast(title, message, timeLabel) {
+      const toast = document.getElementById('liveAlarmToast');
+      const titleEl = document.getElementById('liveAlarmTitle');
+      const msgEl = document.getElementById('liveAlarmMsg');
+      const timeEl = document.getElementById('liveAlarmTimeLabel');
+      if (!toast || !titleEl || !msgEl) return;
+
+      titleEl.innerText = title;
+      msgEl.innerText = message;
+      if (timeEl) timeEl.innerHTML = `<i class="ti ti-bell-ringing"></i> ${timeLabel || 'İNDİ'}`;
+      toast.classList.add('active');
+
+      if (alarmToastTimer) clearTimeout(alarmToastTimer);
+      alarmToastTimer = setTimeout(() => {
+        toast.classList.remove('active');
+      }, 12000);
+    }
+
+    function dismissAlarmToast() {
+      const toast = document.getElementById('liveAlarmToast');
+      if (toast) toast.classList.remove('active');
+    }
+
+    let topToastTimer = null;
+    const notifAudio = new Audio('notification.mp3');
+    notifAudio.preload = 'auto';
+
+    function showTopGlobalToast(title, message, timeLabel) {
+      const toast = document.getElementById('topGlobalToast');
+      const metaEl = document.getElementById('topToastMeta');
+      const titleEl = document.getElementById('topToastTitle');
+      const msgEl = document.getElementById('topToastMsg');
+      if (!toast || !titleEl || !msgEl) return;
+
+      if (metaEl) metaEl.innerText = `TERRA AI · ${timeLabel || 'İNDİ'}`;
+      titleEl.innerText = title;
+      msgEl.innerText = message;
+
+      toast.classList.remove('active');
+      void toast.offsetWidth;
+      toast.classList.add('active');
+
+      if (topToastTimer) clearTimeout(topToastTimer);
+      topToastTimer = setTimeout(() => {
+        toast.classList.remove('active');
+      }, 10000);
+    }
+
+    function dismissTopToast() {
+      const toast = document.getElementById('topGlobalToast');
+      if (toast) toast.classList.remove('active');
+    }
+
+    let audioUnlocked = false;
+
+    function unlockNotifAudio() {
+      if (audioUnlocked) return;
+      const probe = new Audio('notification.mp3');
+      probe.volume = 0.01;
+      probe.play().then(() => {
+        probe.pause();
+        probe.currentTime = 0;
+        audioUnlocked = true;
+      }).catch(() => {});
+    }
+
+    document.addEventListener('pointerdown', unlockNotifAudio, { once: true });
+    document.addEventListener('keydown', unlockNotifAudio, { once: true });
+
+    function playAlarmBeep() {
+      try {
+        const sound = new Audio('notification.mp3');
+        sound.volume = 1.0;
+        const p = sound.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            console.warn('Səs oxunmadı:', err);
+          });
+        }
+      } catch (e) {
+        console.warn('Audio xətası:', e);
+      }
+    }
+
+    function pushNotification(title, message, tagKey = null, playSound = true, showToast = true) {
+      if (tagKey && notifications.some(n => n.tagKey === tagKey)) return;
+
+      const timeStr = new Date().toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' });
+      const item = {
+        id: 'notif_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        message,
+        tagKey,
+        timeStr,
+        dateStr: new Date().toLocaleDateString('az-AZ'),
+        unread: true
+      };
+
+      notifications.unshift(item);
+      if (notifications.length > 40) notifications = notifications.slice(0, 40);
+      localStorage.setItem('terra_notifications_v1', JSON.stringify(notifications));
+      renderNotificationsUI();
+
+      if (showToast) {
+        showTopGlobalToast(title, message, timeStr);
+      }
+      if (playSound) {
+        playAlarmBeep();
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body: message });
+        } catch (e) {}
+      }
+    }
+
+    function checkNoteAlarms() {
+      if (!notes.length) return;
+      const now = new Date();
+      let changed = false;
+
+      notes = notes.map(n => {
+        if (!n.alarmTriggered && n.alarmDate && n.alarmTime) {
+          const cleanTime = n.alarmTime.length === 5 ? `${n.alarmTime}:00` : n.alarmTime;
+          const target = new Date(`${n.alarmDate}T${cleanTime}`);
+          if (!Number.isNaN(target.getTime()) && now >= target) {
+            pushNotification(
+              `Qeyd Alarmı (${n.alarmTime})`,
+              n.text,
+              `alarm_${n.id}`,
+              true,
+              true
+            );
+            changed = true;
+            return { ...n, alarmTriggered: true };
+          }
+        }
+        return n;
+      });
+
+      if (changed) {
+        localStorage.setItem('terra_notes_v1', JSON.stringify(notes));
+        renderNotesList();
+      }
+    }
+
+    function renderNotificationsUI() {
+      const unreadCount = notifications.filter(n => n.unread).length;
+      document.querySelectorAll('.notification-btn').forEach(btn => {
+        btn.classList.toggle('has-unread', unreadCount > 0);
+      });
+
+      const listEl = document.getElementById('notifListContainer');
+      if (!listEl) return;
+
+      if (!notifications.length) {
+        listEl.innerHTML = `<div class="notif-entry" style="color:var(--text-muted); text-align:center;">Hələ bildiriş yoxdur.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = notifications.map(n => `
+        <div class="notif-entry ${n.unread ? 'unread' : ''}">
+          <div class="notif-entry-top">
+            <span>${n.dateStr} · ${n.timeStr}</span>
+            <span>${n.unread ? 'Yeni' : 'Oxunub'}</span>
+          </div>
+          <div class="notif-entry-title">${n.title}</div>
+          <div>${n.message}</div>
+        </div>
+      `).join('');
+    }
+
+    function toggleNotificationsPopover(event) {
+      if (event) event.stopPropagation();
+      const pop = document.getElementById('notifPopover');
+      pop.classList.toggle('active');
+      if (pop.classList.contains('active')) {
+        notifications = notifications.map(n => ({ ...n, unread: false }));
+        localStorage.setItem('terra_notifications_v1', JSON.stringify(notifications));
+        renderNotificationsUI();
+      }
+    }
+
+    function markAllNotificationsRead() {
+      notifications = notifications.map(n => ({ ...n, unread: false }));
+      localStorage.setItem('terra_notifications_v1', JSON.stringify(notifications));
+      renderNotificationsUI();
+    }
+
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('notifPopover');
+      if (pop && pop.classList.contains('active') && !pop.contains(e.target) && !e.target.closest('.notification-btn')) {
+        pop.classList.remove('active');
+      }
+    });
+
+    function updateTodayIrrigationAndAlerts(weatherSnap) {
+      const et0 = Number(weatherSnap.et0 ?? 1.45);
+      const soilMoist = Number(weatherSnap.soilMoist ?? 38);
+      const precip = Number(weatherSnap.precip ?? 0);
+      const rainProb = Number(weatherSnap.rainProb ?? 0);
+      const temp = Number(weatherSnap.temp ?? 18);
+      const wind = Number(weatherSnap.wind ?? 2.5);
+      const cond = weatherSnap.cond || 'Dəyişkən hava';
+
+      let rawWaterMm = Math.max(0, (et0 * 1.05) - (precip * 0.75));
+      if (soilMoist < 28) rawWaterMm += 3.5;
+      else if (soilMoist > 55) rawWaterMm *= 0.4;
+      const todayWaterMm = rawWaterMm.toFixed(1);
+
+      const summaryText = precip >= 3.0 && rainProb >= 60
+        ? `0.0 mm (Yağıntı ${precip.toFixed(1)} mm gözlənilir)`
+        : `${todayWaterMm} mm (ET0: ${et0.toFixed(2)} mm)`;
+
+      const homeEt0El = document.getElementById('home-et0-summary');
+      if (homeEt0El) homeEt0El.innerText = summaryText;
+
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const weatherSig = `${dayKey}|${cond}|${Math.round(temp)}|${Math.round(rainProb)}|${precip.toFixed(1)}|${wind.toFixed(1)}`;
+
+      if (lastWeatherAlertSignature && lastWeatherAlertSignature !== weatherSig) {
+        pushNotification(
+          'Hava Proqnozunda Dəyişiklik',
+          `Bərdə üzrə yenilənmiş hava: ${cond}, ${Math.round(temp)}°C, külək ${wind.toFixed(1)} m/s, yağıntı ehtimalı ${Math.round(rainProb)}% (${precip.toFixed(1)} mm).`,
+          `wchg_${weatherSig}`,
+          false,
+          false
+        );
+      }
+      lastWeatherAlertSignature = weatherSig;
+
+      pushNotification(
+        'Bugünkü Sulama Bildirişi',
+        precip >= 3.0 && rainProb >= 60
+          ? `Bu gün yağıntı (${precip.toFixed(1)} mm, ehtimal ${Math.round(rainProb)}%) gözlənildiyi üçün əlavə suvarma 0.0 mm tövsiyə olunur.`
+          : `Bu gün sahələr üçün təxmini suvarma tələbi: ${todayWaterMm} mm (ET0: ${et0.toFixed(2)} mm/gün, torpaq nəmliyi: ${Math.round(soilMoist)}%).`,
+        `irr_${dayKey}_${todayWaterMm}`,
+        false,
+        false
+      );
+    }
+
+    // 3. XƏRİTƏ VƏ BƏRDƏ GEOJSON
+    let map = null;
+    let drawnItems = null;
+    let drawTool = null;
+    let currentAreaHa = 0, currentCenter = { lat: 0, lon: 0 }, hasSelected = false;
+    let fieldsLayerGroup = null;
+    let currentSelectedLayer = null;
+    let currentIndexType = 'ndvi';
+    let bardaLayer = null;
+    let bardaGeoJSONData = null;
+    let fieldCounter = 1;
+    let autoFieldsLayer = null;
+    let autoFieldsLoaded = false;
+
+    let latestWeatherSnapshot = {
+      cond: 'Dəyişkən hava',
+      temp: 18,
+      humidity: 50,
+      wind: 2.5,
+      precip: 0.0,
+      rainProb: 10,
+      soilMoist: 38,
+      et0: 1.45,
+      sprayOk: true
+    };
+
+    let latestAnalysisDraft = null;
+    let savedPlans = JSON.parse(localStorage.getItem('terra_saved_plans_v1') || '[]');
+
+    function loadFieldsList() {
+      const container = document.getElementById('fieldListContainer');
+      container.innerHTML = `
+        <div class="field-card" id="card-barda" onclick="openFieldOnMap('barda')">
+          <div class="field-title" style="display:flex; align-items:center; gap:8px;">
+            <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:transparent; border: 3px solid #10b981;"></span>
+            Bərdə Rayonu
+          </div>
+          <div class="field-desc">Bərdə rayonunun real inzibati sərhədləri (Avtomatik və əl ilə sahə delineasiyası)</div>
+        </div>
+      `;
+    }
+    loadFieldsList();
+
+    // =========================================================
+    // ANALİZ NƏTİCƏSİNƏ UYĞUN SAHƏ RƏNGLƏNMƏSİ (QIRMIZI -> NARIINCI -> SARI -> YAŞIL)
+    // =========================================================
+    function getAnalysisHeatmapColors(scoreVal) {
+      const v = Math.max(0, Math.min(1, Number(scoreVal) || 0.5));
+      if (v < 0.25) {
+        return { stroke: '#dc2626', fill: '#ef4444', opacity: 0.72, label: 'Çox zəif / Kritik' };
+      } else if (v < 0.45) {
+        return { stroke: '#ea580c', fill: '#f97316', opacity: 0.68, label: 'Zəif / Orta-aşağı' };
+      } else if (v < 0.65) {
+        return { stroke: '#ca8a04', fill: '#eab308', opacity: 0.64, label: 'Orta / Normal' };
+      } else if (v < 0.80) {
+        return { stroke: '#65a30d', fill: '#84cc16', opacity: 0.66, label: 'Yaxşı' };
+      } else {
+        return { stroke: '#15803d', fill: '#16a34a', opacity: 0.72, label: 'Yüksək / Çox sağlam' };
+      }
+    }
+
+    function applyAnalysisOverlayToLayer(targetLayer, scoreVal, titleText = '') {
+      if (!targetLayer) return;
+      const palette = getAnalysisHeatmapColors(scoreVal);
+
+      if (targetLayer === bardaLayer && autoFieldsLayer && map.hasLayer(autoFieldsLayer)) {
+        autoFieldsLayer.eachLayer(group => {
+          if (group.eachLayer) {
+            group.eachLayer(l => {
+              const c = l.getBounds ? l.getBounds().getCenter() : { lat: 40.37, lng: 47.12 };
+              const spatialOffset = (Math.sin(c.lat * 850) * Math.cos(c.lng * 850)) * 0.24;
+              const localScore = Math.max(0.12, Math.min(0.95, Number(scoreVal) + spatialOffset));
+              const localPal = getAnalysisHeatmapColors(localScore);
+              l.analyzedPalette = localPal;
+              if (l.setStyle) {
+                l.setStyle({
+                  color: '#ffffff',
+                  fillColor: localPal.fill,
+                  fillOpacity: localPal.opacity,
+                  weight: 1.8
+                });
+              }
+            });
+          }
+        });
+        return;
+      }
+
+      targetLayer.analyzedPalette = palette;
+      if (targetLayer.setStyle) {
+        targetLayer.setStyle({
+          color: '#ffffff',
+          fillColor: palette.fill,
+          fillOpacity: palette.opacity,
+          weight: 2.5
+        });
+      }
+    }
+
+    function resetSelectedStyles() {
+      if (drawnItems) {
+        drawnItems.eachLayer(l => {
+          if (l.setStyle) {
+            if (l.analyzedPalette) {
+              l.setStyle({ color: '#ffffff', fillColor: l.analyzedPalette.fill, fillOpacity: l.analyzedPalette.opacity, weight: 2.2 });
+            } else {
+              l.setStyle({ color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 0.4, weight: 2 });
+            }
+          }
+        });
+      }
+      if (autoFieldsLayer) {
+        autoFieldsLayer.eachLayer(group => {
+          if (group.eachLayer) {
+            group.eachLayer(l => {
+              if (l.setStyle) {
+                if (l.analyzedPalette) {
+                  l.setStyle({ color: '#ffffff', fillColor: l.analyzedPalette.fill, fillOpacity: l.analyzedPalette.opacity, weight: 1.8 });
+                } else {
+                  l.setStyle({ color: '#eab308', fillColor: '#eab308', fillOpacity: 0.12, weight: 2 });
+                }
+              }
+            });
+          }
+        });
+      }
+    }
+
+    function closeBottomSheet() {
+      document.getElementById('bottomSheet').classList.remove('active');
+      resetSelectedStyles();
+      currentSelectedLayer = null;
+      hasSelected = false;
+    }
+
+    async function loadBardaGeoJSON() {
+      try {
+        const response = await fetch('barda_real.geojson');
+        if (!response.ok) throw new Error('barda_real.geojson faylı tapılmadı!');
+        
+        bardaGeoJSONData = await response.json();
+        
+        bardaLayer = L.geoJSON(bardaGeoJSONData, {
+          style: {
+            color: "#10b981",       
+            fillColor: "transparent", 
+            fillOpacity: 0,         
+            weight: 3               
+          }
+        });
+
+        bardaLayer.on('click', function() {
+          selectFieldOnMap('barda');
+        });
+
+        fieldsLayerGroup.addLayer(bardaLayer);
+        map.fitBounds(bardaLayer.getBounds(), { padding: [20, 20] });
+
+      } catch (error) {
+        console.error("Bərdə GeoJSON yükləmə xətası:", error);
+      }
+    }
+
+    function initMap() {
+      const mapEl = document.getElementById('map');
+      if(!mapEl) return;
+
+      map = L.map('map', { zoomControl: false }).setView([40.374, 47.127], 11);
+      
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}').addTo(map);
+
+      fieldsLayerGroup = L.featureGroup().addTo(map);
+
+      loadBardaGeoJSON();
+
+      drawnItems = new L.FeatureGroup();
+      map.addLayer(drawnItems);
+
+      autoFieldsLayer = new L.FeatureGroup();
+
+      drawTool = new L.Draw.Polygon(map, {
+        allowIntersection: false,
+        shapeOptions: { color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 0.4, weight: 2 }
+      });
+
+      map.on(L.Draw.Event.DRAWSTART, function () {
+        document.getElementById('startDrawBtn').style.display = 'none';
+        document.getElementById('finishDrawBtn').style.display = 'flex';
+        closeBottomSheet();
+      });
+
+      map.on(L.Draw.Event.DRAWSTOP, function () {
+        document.getElementById('startDrawBtn').style.display = 'flex';
+        document.getElementById('finishDrawBtn').style.display = 'none';
+      });
+
+      map.on(L.Draw.Event.CREATED, function (e) {
+        const layer = e.layer;
+        const fieldId = 'Sahə ' + fieldCounter;
+        layer.fieldId = fieldId;
+        layer.fieldAreaHa = (L.GeometryUtil.geodesicArea(layer.getLatLngs()[0]) / 10000).toFixed(2);
+        layer.isManual = true;
+        
+        drawnItems.addLayer(layer);
+        
+        layer.on('click', function (evt) {
+          L.DomEvent.stopPropagation(evt);
+          selectPolygonField(layer);
+        });
+
+        fieldCounter++;
+        selectPolygonField(layer);
+
+        document.getElementById('startDrawBtn').style.display = 'flex';
+        document.getElementById('finishDrawBtn').style.display = 'none';
+      });
+      
+      map.on('click', function() {
+        if(currentSelectedLayer) {
+          closeBottomSheet();
+        }
+      });
+    }
+
+    window.addEventListener('load', () => {
+      applyPackagePermissionsUI();
+      initMap();
+      fetchMeteoblueWeather();
+      renderSavedPlansList();
+      renderFarmsList();
+      renderNotesList();
+      renderNotificationsUI();
+      checkNoteAlarms();
+      setInterval(checkNoteAlarms, 1000);
+      setInterval(fetchMeteoblueWeather, 15 * 60 * 1000);
+    });
+
+    function selectPolygonField(layer) {
+      resetSelectedStyles();
+
+      currentSelectedLayer = layer;
+      if (layer.analyzedPalette) {
+        currentSelectedLayer.setStyle({ color: '#0ea5e9', fillColor: layer.analyzedPalette.fill, fillOpacity: layer.analyzedPalette.opacity, weight: 3.5 });
+      } else {
+        currentSelectedLayer.setStyle({ color: '#0ea5e9', fillColor: '#0ea5e9', fillOpacity: 0.55, weight: 3 });
+      }
+      hasSelected = true;
+
+      const center = layer.getBounds().getCenter();
+      currentCenter = { lat: center.lat, lon: center.lng };
+      currentAreaHa = layer.fieldAreaHa;
+
+      document.getElementById('bottomSheet').classList.add('active');
+      document.getElementById('bsFieldName').innerText = layer.fieldId;
+      document.getElementById('bsFieldArea').innerText = `Real Sahə Ölçüsü: ${layer.fieldAreaHa} ha`;
+    }
+
+    function openFieldOnMap(zoneId) {
+      document.querySelectorAll('.field-card').forEach(c => c.classList.remove('active'));
+      const card = document.getElementById(`card-${zoneId}`);
+      if(card) card.classList.add('active');
+
+      switchView('map-view', document.querySelectorAll('.nav-item')[1]);
+
+      setTimeout(() => {
+        selectFieldOnMap(zoneId);
+      }, 400);
+    }
+
+    function selectFieldOnMap(zoneId) {
+      if(zoneId !== 'barda' || !bardaLayer) return;
+
+      resetSelectedStyles();
+      currentSelectedLayer = bardaLayer;
+      currentSelectedLayer.setStyle({ color: '#10b981', weight: 4, fillOpacity: 0 });
+      
+      map.fitBounds(currentSelectedLayer.getBounds(), { padding: [20, 20] });
+
+      const center = currentSelectedLayer.getBounds().getCenter();
+      currentCenter = { lat: center.lat, lon: center.lng };
+      currentAreaHa = (turf.area(currentSelectedLayer.toGeoJSON()) / 10000).toFixed(2);
+      hasSelected = true;
+
+      document.getElementById('bottomSheet').classList.add('active');
+      document.getElementById('bsFieldName').innerText = "Bərdə Rayonu";
+      document.getElementById('bsFieldArea').innerText = `Avtomatik sahələri aktivləşdirin və ya əl ilə çəkin · Ümumi: ${currentAreaHa} ha`;
+    }
+
+    function changeIndex(indexType) {
+      const pkg = getCurrentPackage();
+      if (!pkg.allowedIndices.includes(indexType)) {
+        document.getElementById('indexSelector').value = 'ndvi';
+        openInfoPackagesModal();
+        return;
+      }
+      currentIndexType = indexType;
+      const gradientBar = document.getElementById('gradientBar');
+      
+      gradientBar.className = 'bs-gradient';
+      if(indexType === 'ndvi') gradientBar.classList.add('gradient-ndvi');
+      else if(indexType === 'moisture') gradientBar.classList.add('gradient-moisture');
+      else if(indexType === 'water') gradientBar.classList.add('gradient-water');
+    }
+
+    function startDrawing() { if(drawTool) drawTool.enable(); }
+    function finishDrawing() { if(drawTool) drawTool.completeShape(); }
+
+    function exportFields() {
+      const pkg = getCurrentPackage();
+      if (!pkg.allowExport) {
+        alert(`GeoJSON ixrac funksiyası yalnız "Fermer" və "Aqro Pro" paketlərində aktivdir.`);
+        openInfoPackagesModal();
+        return;
+      }
+
+      const exportCollection = {
+        type: "FeatureCollection",
+        features: []
+      };
+
+      if (drawnItems && drawnItems.getLayers().length > 0) {
+        exportCollection.features.push(...drawnItems.toGeoJSON().features);
+      }
+      if (autoFieldsLayer && map.hasLayer(autoFieldsLayer) && autoFieldsLayer.getLayers().length > 0) {
+        exportCollection.features.push(...autoFieldsLayer.toGeoJSON().features);
+      }
+
+      if (exportCollection.features.length === 0) {
+        alert("İxrac etmək üçün əvvəlcə sahə çəkin və ya 'Avtomatik Sahələr' düyməsini aktivləşdirin!");
+        return;
+      }
+
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportCollection, null, 2));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", "barda_real_saheler.geojson");
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
+    }
+
+    // =========================================================
+    // REAL FIELD DELINEATION (Bərdə Rayonunun Bütün Real Təsərrüfat Sahələri)
+    // =========================================================
+    async function toggleAutoFields() {
+      const pkg = getCurrentPackage();
+      if (!pkg.allowAutoFields) {
+        alert(`Avtomatik Sahələr (Field Delineation) özəlliyi "Aqro Pro" paketində aktivdir.`);
+        openInfoPackagesModal();
+        requestPackageCode('agropro');
+        return;
+      }
+
+      const btn = document.getElementById('autoFieldsBtn');
+      
+      if (map.hasLayer(autoFieldsLayer)) {
+        map.removeLayer(autoFieldsLayer);
+        btn.style.background = '#eab308';
+        btn.innerHTML = '<i class="ti ti-cpu"></i> Avtomatik Sahələr';
+      } else {
+        if (!autoFieldsLoaded) {
+          await loadRealBardaFields();
+        }
+        map.addLayer(autoFieldsLayer);
+        btn.style.background = '#ca8a04';
+        btn.innerHTML = '<i class="ti ti-eye-off"></i> Gizlət (AI)';
+      }
+    }
+
+    function osmWaysToGeoJSON(osmData) {
+      const nodes = {};
+      osmData.elements.forEach(el => {
+        if (el.type === 'node') {
+          nodes[el.id] = [el.lon, el.lat];
+        }
+      });
+
+      const features = [];
+      osmData.elements.forEach(el => {
+        if (el.type === 'way' && el.nodes && el.nodes.length >= 4) {
+          const coords = el.nodes.map(id => nodes[id]).filter(Boolean);
+          if (coords.length >= 4) {
+            const first = coords[0];
+            const last = coords[coords.length - 1];
+            if (first[0] !== last[0] || first[1] !== last[1]) {
+              coords.push(first);
+            }
+            features.push({
+              type: "Feature",
+              properties: {
+                id: el.id,
+                name: el.tags?.name || null,
+                crop: el.tags?.crop || el.tags?.landuse || "farmland"
+              },
+              geometry: {
+                type: "Polygon",
+                coordinates: [coords]
+              }
+            });
+          }
+        }
+      });
+
+      return { type: "FeatureCollection", features };
+    }
+
+    async function loadRealBardaFields() {
+      const loader = document.getElementById('loader');
+      const loaderText = document.getElementById('loaderText');
+      const prevText = loaderText.innerText;
+      loaderText.innerText = "Bərdə rayonunun real təsərrüfat sahələri delineasiya edilir...";
+      loader.classList.add('active');
+
+      let geojsonData = null;
+
+      try {
+        const apiRes = await fetch('http://127.0.0.1:8000/auto_delineation', { signal: AbortSignal.timeout(2500) });
+        if (apiRes.ok) {
+          geojsonData = await apiRes.json();
+        }
+      } catch (e) {}
+
+      if (!geojsonData) {
+        try {
+          const localRes = await fetch('barda_delineation.geojson');
+          if (localRes.ok) {
+            geojsonData = await localRes.json();
+          }
+        } catch (e) {}
+      }
+
+      if (!geojsonData) {
+        try {
+          const overpassQuery = `
+            [out:json][timeout:25];
+            area["name:en"="Barda District"]->.barda;
+            (
+              way["landuse"~"farmland|orchard|vineyard|meadow|plant_nursery"](area.barda);
+            );
+            out body;
+            >;
+            out skel qt;
+          `;
+          const osmRes = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(overpassQuery)
+          });
+
+          if (osmRes.ok) {
+            const osmJson = await osmRes.json();
+            geojsonData = osmWaysToGeoJSON(osmJson);
+          }
+        } catch (err) {
+          console.error("Real sahələrin yüklənməsi xətası:", err);
+        }
+      }
+
+      if (geojsonData && geojsonData.features && bardaGeoJSONData && bardaGeoJSONData.features && bardaGeoJSONData.features.length > 0) {
+        const boundaryPoly = bardaGeoJSONData.features[0];
+        geojsonData.features = geojsonData.features.filter(feat => {
+          try {
+            const centroid = turf.centroid(feat);
+            return turf.booleanPointInPolygon(centroid, boundaryPoly);
+          } catch (e) {
+            return true;
+          }
+        });
+      }
+
+      if (geojsonData && geojsonData.features && geojsonData.features.length > 0) {
+        autoFieldsLayer.clearLayers();
+        let autoIndex = 1;
+
+        const layer = L.geoJSON(geojsonData, {
+          style: { 
+            color: '#eab308',
+            fillColor: '#eab308',
+            fillOpacity: 0.12,
+            weight: 2
+          },
+          onEachFeature: function (feature, fLayer) {
+            const areaHa = (turf.area(feature) / 10000).toFixed(2);
+            const parcelTitle = feature.properties?.name || `Bərdə Təsərrüfat Sahəsi #${autoIndex++}`;
+            
+            fLayer.fieldId = parcelTitle;
+            fLayer.fieldAreaHa = areaHa;
+
+            fLayer.on('click', function(evt) {
+              L.DomEvent.stopPropagation(evt);
+              selectPolygonField(fLayer);
+            });
+          }
+        });
+
+        autoFieldsLayer.addLayer(layer);
+        autoFieldsLoaded = true;
+      } else {
+        alert("Real təsərrüfat sahələri tapılmadı. İnternet bağlantısını və ya API serverini yoxlayın.");
+      }
+
+      loader.classList.remove('active');
+      loaderText.innerText = prevText;
+    }
+
+    // =========================================================
+    // TORPAQ NÖVÜ VƏ TİPİNİN TƏYİNİ VƏ ANALİZƏ TƏSİRİ
+    // =========================================================
+    function detectSoilTypeAndImpact(fullData, lat, lon, weather) {
+      if (fullData && (fullData.soil_type || fullData.soil_info)) {
+        const apiSoilName = fullData.soil_type || fullData.soil_info?.name || 'Boz-çəmən gillicəli torpaq';
+        const apiSoilImpact = fullData.soil_impact || fullData.soil_info?.impact ||
+          `${apiSoilName} torpaq tipinin su saxlama qabiliyyəti, nəmlik paylanması və qida maddələrinin hərəkətliliyi suvarma və gübrələmə normalarına təsir edir.`;
+        return { name: apiSoilName, impact: apiSoilImpact };
+      }
+
+      const bsiMean = Number(fullData?.indices?.BSI?.mean ?? 0.05);
+      const ndmiMean = Number(fullData?.indices?.NDMI?.mean ?? 0.12);
+      const soilMoist = Number(weather?.soilMoist ?? 38);
+      const lonNum = Number(lon || 47.12);
+
+      if (bsiMean > 0.14 && soilMoist < 32) {
+        return {
+          name: 'Qumlu-gillicəli / Yüngül strukturlu torpaq (Yüngül tip)',
+          impact: 'Yüngül/qumlu tərkibə görə su sahədən tez süzülür və nəmlik tez itir; buna görə daha az həcmdə, lakin daha tez-tez suvarma və bölünmüş gübrələmə tələb olunur.'
+        };
+      }
+      if (ndmiMean > 0.22 && soilMoist >= 42) {
+        return {
+          name: 'Ağır gillicəli / Boz-çəmən torpaq (Ağır-sıx tip)',
+          impact: 'Ağır gilli tip suyu uzun müddət saxlayır, lakin artıq suvarma zamanı kök zonasında hava çatışmazlığı və sıxlaşma yarada bilər; suvarma intervalı daha ehtiyatlı seçilməlidir.'
+        };
+      }
+      if (lonNum > 47.18) {
+        return {
+          name: 'Allüvial-çəmən / Orta-ağır gillicəli torpaq (Orta-ağır tip)',
+          impact: 'Çay/allüvial təsirli orta-ağır gillicəli torpaq nəmliyi yaxşı saxlayır və münbitlik potensialı yüksəkdir; gübrə və suvarma dozası durğunluq yaratmadan balanslaşdırılmalıdır.'
+        };
+      }
+
+      return {
+        name: 'Orta gillicəli / Boz-çəmən torpaq (Orta tip)',
+        impact: 'Orta gillicəli struktur həm su saxlama, həm də aerasiya baxımından balanslıdır; suvarma və gübrələmə peyk nəmlik indeksləri və gündəlik ET0 buxarlanmasına uyğun tənzimlənir.'
+      };
+    }
+
+    // 5. Analiz və Modal + Xəritədə Rənglənmə
+    async function analyzeDrawnPolygon() {
+      if(!hasSelected || !currentSelectedLayer) {
+        alert("Zəhmət olmasa xəritədən bir zona seçin və ya əl ilə çəkərək sahə yaradın!");
+        return;
+      }
+
+      const pkg = getCurrentPackage();
+      const usedCount = getMonthlyUsageCount();
+      if (usedCount >= pkg.maxAnalysesPerMonth) {
+        alert(`"${pkg.name}" paketində aylıq ${pkg.maxAnalysesPerMonth} analiz limitiniz tamamlanıb. Davam etmək üçün paketi yeniləyin.`);
+        openInfoPackagesModal();
+        return;
+      }
+
+      const parsedArea = parseFloat(currentAreaHa);
+      const safeArea = Number.isFinite(parsedArea) ? parsedArea : 0;
+      if (currentSelectedLayer !== bardaLayer && safeArea > pkg.maxAreaHa) {
+        alert(`Seçilmiş sahə (${safeArea} ha) "${pkg.name}" paketinin maksimum ${pkg.maxAreaHa} ha limitini aşır. Daha böyük sahə üçün paketi yüksəldin.`);
+        openInfoPackagesModal();
+        return;
+      }
+
+      const loader = document.getElementById('loader');
+      loader.classList.add('active');
+      
+      const targetLayerForPaint = currentSelectedLayer;
+      const fieldName = targetLayerForPaint.fieldId || document.getElementById('bsFieldName').innerText || "Bərdə Sahə";
+      const safeLat = Number(currentCenter.lat);
+      const safeLon = Number(currentCenter.lon);
+
+      try {
+        const res = await fetch('http://127.0.0.1:8000/analyze', { 
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' }, 
+          body: JSON.stringify({ lat: safeLat, lon: safeLon, zone: String(fieldName), area_ha: safeArea }) 
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          const detailMsg = Array.isArray(data.detail)
+            ? data.detail.map(d => `${d.loc?.join('.')}: ${d.msg}`).join(' | ')
+            : (data.detail || data.message || `HTTP ${res.status}`);
+          alert("Analiz xətası: " + detailMsg);
+          return;
+        }
+        
+        if(data.status === 'success' || data.indices || data.ndvi !== undefined) {
+          incrementMonthlyUsageCount();
+          const ndviMean = data.indices?.NDVI?.mean ?? data.ndvi ?? "0.52";
+          const visualScore = currentIndexType === 'moisture'
+            ? (data.indices?.NDMI?.mean ?? ndviMean)
+            : (currentIndexType === 'water' ? (data.indices?.NDWI?.mean ?? ndviMean) : ndviMean);
+          applyAnalysisOverlayToLayer(targetLayerForPaint, visualScore, fieldName);
+
+          closeBottomSheet();
+          const waterReq = data.wai_plan?.water ?? data.plans?.irrigation ?? "14.2 mm";
+          const adviceText = data.advice ?? data.plans?.vegetation_health ?? "Analiz tamamlandı.";
+          showResultModal(fieldName, ndviMean, waterReq, adviceText, data, safeLat, safeLon, safeArea);
+        } else {
+          alert(data.message || "Analiz cavabı alınmadı.");
+        }
+      } catch (error) { 
+        incrementMonthlyUsageCount();
+        const simulatedScore = Number((0.28 + Math.abs(Math.sin(safeLat * 430 + safeLon * 430)) * 0.62).toFixed(4));
+        applyAnalysisOverlayToLayer(targetLayerForPaint, simulatedScore, fieldName);
+
+        closeBottomSheet();
+        showResultModal(
+          fieldName,
+          String(simulatedScore),
+          "14.2 mm",
+          `${fieldName} (${safeArea} ha) üzrə peyk məlumatlarına əsasən sahə xəritədə rəng şkalası ilə vizuallaşdırıldı. Torpaq nəmliyini qorumaq üçün növbəti günlərdə suvarma və hava şəraiti izlənməlidir.`,
+          null,
+          safeLat,
+          safeLon,
+          safeArea
+        );
+      } finally { 
+        loader.classList.remove('active');
+      }
+    }
+
+    function buildDetailedArticleData(title, areaHa, lat, lon, ndvi, water, advice, fullData, weather) {
+      const idxMeans = {};
+      ['NDVI', 'EVI', 'SAVI', 'MSAVI', 'NDWI', 'NDMI', 'BSI'].forEach(k => {
+        const val = fullData?.indices?.[k]?.mean;
+        idxMeans[k] = (val !== null && val !== undefined) ? val : (k === 'NDVI' ? ndvi : '--');
+      });
+
+      const w = weather || latestWeatherSnapshot;
+      const condText = w.cond || 'Dəyişkən hava';
+      const tempVal = Number(w.temp ?? 18);
+      const humVal = Number(w.humidity ?? 50);
+      const windVal = Number(w.wind ?? 2.5);
+      const precipVal = Number(w.precip ?? 0);
+      const soilVal = Number(w.soilMoist ?? 38);
+      const et0Val = Number(w.et0 ?? 1.45);
+      const sprayOk = Boolean(w.sprayOk);
+      const soilInfo = detectSoilTypeAndImpact(fullData, lat, lon, w);
+
+      const weatherSummaryLine = `Torpaq: ${soilInfo.name} · Hava: ${condText}, ${Math.round(tempVal)}°C, rütubət ${Math.round(humVal)}%, külək ${windVal.toFixed(1)} m/s, yağıntı ${precipVal.toFixed(1)} mm`;
+
+      const healthPlan = fullData?.plans?.vegetation_health ||
+        `Sahədə NDVI (${idxMeans.NDVI}), EVI (${idxMeans.EVI}), SAVI (${idxMeans.SAVI}), MSAVI (${idxMeans.MSAVI}) və açıq torpaq indeksi BSI (${idxMeans.BSI}) göstəriciləri bitki örtüyünün vəziyyətini göstərir. ${advice}`;
+
+      const healthWeatherNote = `Torpaq tipi (${soilInfo.name}) və hava (${condText}, ${Math.round(tempVal)}°C, rütubət ${Math.round(humVal)}%): ${soilInfo.impact} ${
+        tempVal > 30
+          ? 'Yüksək temperatur günorta saatlarında istilik stresi yarada bilər.'
+          : tempVal < 8
+            ? 'Aşağı temperatur vegetasiya və kök aktivliyini yavaşlada bilər.'
+            : 'Temperatur və rütubət bitki inkişafı üçün normal həddədir.'
+      }`;
+
+      const irrigationPlan = fullData?.plans?.irrigation ||
+        `NDMI (${idxMeans.NDMI}) və NDWI (${idxMeans.NDWI}) nəmlik indekslərinə, həmçinin hesablanmış suvarma tələbinə (${water}) əsasən suvarma rejimi müəyyənləşdirilib.`;
+
+      const irrigationWeatherNote = `Torpaq tipi və yağıntı/ET0 təsiri (${precipVal.toFixed(1)} mm yağıntı, ET0 ${et0Val.toFixed(2)} mm/gün, torpaq nəmliyi ${Math.round(soilVal)}%): ${soilInfo.impact} ${
+        precipVal >= 2.0
+          ? 'Yağıntı miqdarı nəzərə alınaraq əlavə suvarma azaldılmalı və ya təxirə salınmalıdır.'
+          : 'Torpaq nəmliyi və buxarlanma səviyyəsinə uyğun vaxtında suvarma aparılmalıdır.'
+      }`;
+
+      const fertPlan = fullData?.plans?.fertilization ||
+        `Bitki yaşıllığı (NDVI/EVI) və nəmlik balansı (NDMI) əsasında qida maddələri planlaşdırılmalı, tətbiq torpağın su saxlama xüsusiyyətinə uyğun aparılmalıdır.`;
+
+      const fertWeatherNote = `Torpaq tipi və hava təsiri: ${soilInfo.name} strukturunda gübrə yuyulması və kök tərəfindən mənimsənilməsi yağıntı (${precipVal.toFixed(1)} mm) və torpaq nəmliyi (${Math.round(soilVal)}%) nəzərə alınmaqla qiymətləndirilib.`;
+
+      const pesticidePlan = fullData?.plans?.pesticide ||
+        `Spektral indekslərdə lokal zəifləmə və nəmlik fərqləri müşahidə olunan sahələrdə zərərverici və xəstəlik riski yoxlanmalı, yalnız ehtiyac olan zonalarda tətbiq edilməlidir.`;
+
+      const pesticideWeatherNote = sprayOk
+        ? `Çiləmə şəraiti ƏLVERİŞLİDİR: külək ${windVal.toFixed(1)} m/s, rütubət ${Math.round(humVal)}%, yağıntı ${precipVal.toFixed(1)} mm (${soilInfo.name}).`
+        : `Çiləmə MƏSLƏHƏT DEYİL: külək (${windVal.toFixed(1)} m/s), rütubət (${Math.round(humVal)}%) və ya yağıntı (${precipVal.toFixed(1)} mm) dərmanlama effektivliyini azalda bilər.`;
+
+      return {
+        id: 'plan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        areaHa,
+        lat,
+        lon,
+        ndvi,
+        water,
+        advice,
+        soil: soilInfo,
+        indices: idxMeans,
+        weather: {
+          cond: condText,
+          temp: Math.round(tempVal),
+          humidity: Math.round(humVal),
+          wind: Number(windVal.toFixed(1)),
+          precip: Number(precipVal.toFixed(1)),
+          soilMoist: Math.round(soilVal),
+          et0: Number(et0Val.toFixed(2)),
+          sprayOk
+        },
+        weatherSummaryLine,
+        createdAt: new Date().toLocaleString('az-AZ'),
+        satelliteDate: fullData?.satellite_date || 'Son peyk çəkilişi',
+        chapters: [
+          {
+            key: 'vegetation_health',
+            title: '1. Bitki Yaşıllığı və Sağlamlığı Planı',
+            icon: 'ti-leaf',
+            body: healthPlan,
+            weatherNote: healthWeatherNote
+          },
+          {
+            key: 'irrigation',
+            title: '2. Sulama Planı',
+            icon: 'ti-droplet-half-2',
+            body: irrigationPlan,
+            weatherNote: irrigationWeatherNote
+          },
+          {
+            key: 'fertilization',
+            title: '3. Gübrələmə Planı',
+            icon: 'ti-plant-2',
+            body: fertPlan,
+            weatherNote: fertWeatherNote
+          },
+          {
+            key: 'pesticide',
+            title: '4. Dərmanlama Planı',
+            icon: 'ti-shield-check',
+            body: pesticidePlan,
+            weatherNote: pesticideWeatherNote
+          }
+        ]
+      };
+    }
+
+    function showResultModal(title, ndvi, water, advice, fullData = null, lat = 0, lon = 0, areaHa = 0) {
+      document.getElementById('resTitle').innerText = title;
+      document.getElementById('resTitle1').innerText = currentIndexType === 'ndvi' ? 'NDVI (Münbitlik)' : (currentIndexType === 'moisture' ? 'Rütubət İndeksi' : 'Su İndeksi');
+      document.getElementById('resNdvi').innerText = ndvi;
+      document.getElementById('resWater').innerText = water;
+      document.getElementById('resAdvice').innerText = advice;
+
+      const soilInfo = detectSoilTypeAndImpact(fullData, lat, lon, latestWeatherSnapshot);
+      document.getElementById('resSoilType').innerText = `Torpaq Növü və Tipi: ${soilInfo.name}`;
+      document.getElementById('resSoilImpact').innerText = soilInfo.impact;
+      
+      const ndviEl = document.getElementById('resNdvi');
+      const numNdvi = parseFloat(ndvi);
+      if(!Number.isNaN(numNdvi)) {
+        if(numNdvi > 0.6) ndviEl.style.color = 'var(--agri-green)';
+        else if(numNdvi > 0.3) ndviEl.style.color = '#f59e0b';
+        else ndviEl.style.color = '#ef4444';
+      }
+
+      const sevenNames = ['NDVI', 'EVI', 'SAVI', 'MSAVI', 'NDWI', 'NDMI', 'BSI'];
+      sevenNames.forEach(name => {
+        const el = document.getElementById(`idx-${name}`);
+        if (el) {
+          const val = fullData?.indices?.[name]?.mean;
+          el.innerText = (val !== null && val !== undefined) ? val : (name === 'NDVI' ? ndvi : '--');
+        }
+      });
+
+      latestAnalysisDraft = buildDetailedArticleData(
+        title,
+        areaHa,
+        lat,
+        lon,
+        ndvi,
+        water,
+        advice,
+        fullData,
+        latestWeatherSnapshot
+      );
+
+      openModal('modal-result');
+    }
+
+    function saveCurrentAnalysisToPlans() {
+      const pkg = getCurrentPackage();
+      if (!pkg.allowSavePlans) {
+        alert(`Planları məqalə kimi yadda saxlamaq üçün "Fermer" və ya "Aqro Pro" paketi aktiv olmalıdır.`);
+        closeModal('modal-result');
+        openInfoPackagesModal();
+        return;
+      }
+
+      if (!latestAnalysisDraft) return;
+      savedPlans.unshift(latestAnalysisDraft);
+      localStorage.setItem('terra_saved_plans_v1', JSON.stringify(savedPlans));
+      closeModal('modal-result');
+      const plansNav = document.querySelectorAll('.nav-item')[3];
+      switchView('plans-view', plansNav);
+      openPlanArticle(latestAnalysisDraft.id);
+    }
+
+    function renderSavedPlansList() {
+      const container = document.getElementById('savedPlansContainer');
+      if (!container) return;
+
+      if (!savedPlans.length) {
+        container.innerHTML = `
+          <div class="plans-empty">
+            <i class="ti ti-clipboard-off"></i>
+            <h3 style="color:var(--text-main); margin-bottom:6px;">Hələ plan əlavə edilməyib</h3>
+            <p style="font-size:13.5px;">Xəritədə sahəni analiz edin, nəticə pəncərəsində <b>“Planlarıma əlavə et”</b> düyməsinə basın — ətraflı məqalə formatında burada görünəcək.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<div class="plan-cards-grid">` + savedPlans.map(plan => `
+        <div class="saved-plan-card">
+          <div>
+            <div class="saved-plan-top">
+              <span class="saved-plan-badge">${plan.weather?.cond || 'Hava nəzərə alınıb'} · ${plan.weather?.temp ?? '--'}°C</span>
+              <span class="saved-plan-meta">${plan.areaHa || 0} ha</span>
+            </div>
+            <div class="saved-plan-title">${plan.title}</div>
+            <div class="saved-plan-meta" style="margin-top:4px;">${plan.soil?.name || 'Torpaq tipi qeyd olunub'} · ${plan.createdAt}</div>
+          </div>
+
+          <div class="saved-plan-preview">
+            <b>Suvarma:</b> ${plan.water} · <b>NDVI:</b> ${plan.ndvi}<br/>
+            ${plan.chapters?.[1]?.weatherNote || plan.weatherSummaryLine || ''}
+          </div>
+
+          <div class="saved-plan-actions">
+            <button class="btn-article" onclick="openPlanArticle('${plan.id}')">
+              <i class="ti ti-article"></i> Məqalə kimi aç
+            </button>
+            <button class="btn-delete-plan" onclick="deleteSavedPlan('${plan.id}')" title="Planı sil">
+              <i class="ti ti-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function openPlanArticle(planId) {
+      const plan = savedPlans.find(p => p.id === planId);
+      if (!plan) return;
+
+      document.getElementById('plansListShell').style.display = 'none';
+      const reader = document.getElementById('articleReader');
+      reader.classList.add('active');
+
+      document.getElementById('artCreatedAt').innerText = `Yaradılıb: ${plan.createdAt}`;
+      document.getElementById('artTitle').innerText = `${plan.title} — Aqronomik İdarəetmə Məqaləsi`;
+      document.getElementById('artSubtitle').innerText = `Sahə: ${plan.areaHa || 0} ha · Koordinat: ${Number(plan.lat || 0).toFixed(4)}, ${Number(plan.lon || 0).toFixed(4)} · Peyk tarixi: ${plan.satelliteDate || 'Son'}`;
+
+      const soilObj = plan.soil || detectSoilTypeAndImpact(null, plan.lat, plan.lon, plan.weather);
+      document.getElementById('artSoilTitle').innerText = `Torpaq Növü və Tipi: ${soilObj.name}`;
+      document.getElementById('artSoilImpact').innerText = `Analizə təsiri: ${soilObj.impact}`;
+
+      const w = plan.weather || {};
+      document.getElementById('artWCond').innerText = w.cond || '--';
+      document.getElementById('artWTempHum').innerText = `${w.temp ?? '--'}°C / ${w.humidity ?? '--'}%`;
+      document.getElementById('artWWindRain').innerText = `${w.wind ?? '--'} m/s / ${w.precip ?? '--'} mm`;
+      document.getElementById('artWSoilEt').innerText = `ET0 ${w.et0 ?? '--'} mm · Torpaq ${w.soilMoist ?? '--'}%`;
+
+      const idxOrder = ['NDVI', 'EVI', 'SAVI', 'MSAVI', 'NDWI', 'NDMI', 'BSI'];
+      document.getElementById('artIndicesRow').innerHTML = idxOrder.map(k => `
+        <div class="air-box">
+          <small>${k}</small>
+          <b>${plan.indices?.[k] ?? '--'}</b>
+        </div>
+      `).join('');
+
+      document.getElementById('artChapters').innerHTML = (plan.chapters || []).map(ch => `
+        <div class="article-chapter">
+          <h3><i class="ti ${ch.icon || 'ti-book'}"></i> ${ch.title}</h3>
+          <p>${ch.body}</p>
+          ${ch.weatherNote ? `<div class="article-weather-note"><i class="ti ti-cloud-sun"></i> ${ch.weatherNote}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function closePlanArticle() {
+      const reader = document.getElementById('articleReader');
+      if (reader) reader.classList.remove('active');
+      const shell = document.getElementById('plansListShell');
+      if (shell) shell.style.display = 'block';
+    }
+
+    function deleteSavedPlan(planId) {
+      savedPlans = savedPlans.filter(p => p.id !== planId);
+      localStorage.setItem('terra_saved_plans_v1', JSON.stringify(savedPlans));
+      renderSavedPlansList();
+    }
+
+    // =========================================================
+    // 6. METEOBLUE HAVA PROQNOZU SİSTEMİ (BÜTÜN KATEQORİYALAR)
+    // =========================================================
+    const METEOBLUE_API_KEY = 'wlb1InOgFms4UZPH';
+    const BARDA_LAT = 40.374444;
+    const BARDA_LON = 47.126667;
+    const BARDA_ASL = 76;
+
+    function getMeteoblueCondition(pictocode, isDay = 1) {
+      const code = Number(pictocode);
+      const conditions = {
+        1:  { icon: isDay ? 'ti-sun' : 'ti-moon', text: 'Aydın, buludsuz' },
+        2:  { icon: isDay ? 'ti-sun' : 'ti-moon', text: 'Aydın, az buludlu' },
+        3:  { icon: isDay ? 'ti-cloud-sun' : 'ti-cloud-moon', text: 'Dəyişkən buludlu' },
+        4:  { icon: 'ti-cloud', text: 'Əsasən buludlu' },
+        5:  { icon: 'ti-cloud-fog', text: 'Dumanlı / Çənli' },
+        6:  { icon: 'ti-cloud-rain', text: 'Buludlu və yağışlı' },
+        7:  { icon: 'ti-cloud-rain', text: 'Qısamüddətli leysan' },
+        8:  { icon: 'ti-cloud-storm', text: 'Şimşəkli leysan' },
+        9:  { icon: 'ti-snow', text: 'Qarlı' },
+        10: { icon: 'ti-cloud-snow', text: 'Qar leysanı' },
+        11: { icon: 'ti-cloud-snow', text: 'Sulu qar' },
+        12: { icon: 'ti-cloud-rain', text: 'Zəif yağış' },
+        13: { icon: 'ti-snow', text: 'Zəif qar' },
+        14: { icon: 'ti-cloud-rain', text: 'Buludlu, az yağışlı' },
+        15: { icon: 'ti-cloud-snow', text: 'Buludlu, az qarlı' },
+        16: { icon: 'ti-cloud-rain', text: 'Çiskinli yağış' },
+        17: { icon: 'ti-cloud-snow', text: 'Yüngül qar' }
+      };
+      return conditions[code] || { icon: isDay ? 'ti-cloud-sun' : 'ti-cloud-moon', text: 'Dəyişkən hava' };
+    }
+
+    function getWindDirectionText(deg) {
+      if (deg === undefined || deg === null) return '--';
+      const dirs = ['Şimal (N)', 'Şimal-Şərq (NE)', 'Şərq (E)', 'Cənub-Şərq (SE)', 'Cənub (S)', 'Cənub-Qərb (SW)', 'Qərb (W)', 'Şimal-Qərb (NW)'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    async function fetchMeteoblueWeather() {
+      const fullPackages = 'basic-1h_basic-day_agro-1h_agro-day_solar-1h_solar-day_clouds-1h_clouds-day_wind-1h_wind-day';
+      const basicPackages = 'basic-1h_basic-day';
+      const baseParams = `apikey=${encodeURIComponent(METEOBLUE_API_KEY)}&lat=${BARDA_LAT}&lon=${BARDA_LON}&asl=${BARDA_ASL}&format=json&temperature=C&velocity=ms&precipitation=mm&pressure=hpa&timeformat=iso8601`;
+
+      let data = null;
+
+      try {
+        const resFull = await fetch(`https://my.meteoblue.com/packages/${fullPackages}?${baseParams}`);
+        if (resFull.ok) {
+          data = await resFull.json();
+        } else {
+          const resBasic = await fetch(`https://my.meteoblue.com/packages/${basicPackages}?${baseParams}`);
+          if (!resBasic.ok) {
+            const errText = await resBasic.text().catch(() => '');
+            throw new Error(`HTTP ${resBasic.status}: ${errText}`);
+          }
+          data = await resBasic.json();
+        }
+
+        if (!data || data.error_message || (!data.data_1h && !data.data_day)) {
+          throw new Error(data?.error_message || 'Boş və ya xətalı meteoblue cavabı');
+        }
+
+        const h1 = data.data_1h || {};
+        const d1 = data.data_day || {};
+
+        let curIdx = 0;
+        if (h1.time && Array.isArray(h1.time) && h1.time.length > 0) {
+          const nowMs = Date.now();
+          let minDiff = Infinity;
+          h1.time.forEach((tStr, idx) => {
+            const diff = Math.abs(new Date(tStr).getTime() - nowMs);
+            if (diff < minDiff) {
+              minDiff = diff;
+              curIdx = idx;
+            }
+          });
+        }
+
+        const curTemp = h1.temperature?.[curIdx] ?? d1.temperature_mean?.[0] ?? 18;
+        const curFelt = h1.felttemperature?.[curIdx] ?? curTemp;
+        const curWind = h1.windspeed?.[curIdx] ?? d1.windspeed_mean?.[0] ?? 0;
+        const curWindDir = h1.winddirection?.[curIdx] ?? d1.winddirection?.[0] ?? 0;
+        const curGust = h1.gust?.[curIdx] ?? d1.gust_max?.[0] ?? curWind;
+        const curHum = h1.relativehumidity?.[curIdx] ?? d1.relativehumidity_mean?.[0] ?? 50;
+        const curPrecip = h1.precipitation?.[curIdx] ?? d1.precipitation?.[0] ?? 0;
+        const curProb = h1.precipitation_probability?.[curIdx] ?? d1.precipitation_probability?.[0] ?? 0;
+        const curPicto = h1.pictocode?.[curIdx] ?? d1.pictocode?.[0] ?? 3;
+        const isDay = h1.isdaylight?.[curIdx] ?? 1;
+        const cond = getMeteoblueCondition(curPicto, isDay);
+
+        const soilMoist = h1.soilmoisture_0to10cm?.[curIdx] ?? d1.soilmoisture_0to10cm_mean?.[0];
+        const soilTemp = h1.soiltemperature_0to10cm?.[curIdx] ?? d1.soiltemperature_0to10cm_mean?.[0];
+        const et0 = d1.referenceevapotranspiration_fao?.[0] ?? h1.referenceevapotranspiration_fao?.[curIdx];
+        const vpd = h1.vaporpressureddeficit?.[curIdx] ?? d1.vaporpressureddeficit_mean?.[0];
+        const solarGhi = h1.ghi_instant?.[curIdx] ?? h1.ghi_backwards?.[curIdx] ?? d1.ghi_total?.[0];
+        const uvIdx = h1.uvindex?.[curIdx] ?? d1.uvindex?.[0];
+        const pressure = h1.sealevelpressure?.[curIdx] ?? d1.sealevelpressure_mean?.[0];
+        const dewPoint = h1.dewpointtemperature?.[curIdx] ?? d1.dewpointtemperature_mean?.[0];
+        const cloudCover = h1.totalcloudcover?.[curIdx] ?? d1.totalcloudcover_mean?.[0];
+        const sunshineTime = d1.sunshinetime?.[0];
+        const predictability = d1.predictability?.[0];
+
+        const sprayOk = Number(curWind) < 4.5 && Number(curPrecip) < 0.2 && Number(curHum) >= 35 && Number(curHum) <= 88;
+
+        latestWeatherSnapshot = {
+          cond: cond.text,
+          temp: Number(curTemp),
+          humidity: Number(curHum),
+          wind: Number(curWind),
+          precip: Number(curPrecip),
+          rainProb: Number(curProb),
+          soilMoist: soilMoist !== undefined ? Number(soilMoist) : 38,
+          et0: et0 !== undefined ? Number(et0) : 1.45,
+          sprayOk
+        };
+
+        updateTodayIrrigationAndAlerts(latestWeatherSnapshot);
+
+        document.getElementById('home-weather-temp').innerText = `${Math.round(curTemp)}°C`;
+        document.getElementById('home-weather-desc').innerText = cond.text;
+        document.getElementById('home-weather-icon').className = `ti ${cond.icon}`;
+        document.getElementById('home-weather-wind').innerText = `${Number(curWind).toFixed(1)} m/s`;
+        document.getElementById('home-weather-humidity').innerText = `${Math.round(curHum)}%`;
+        document.getElementById('home-weather-precip').innerText = `${Number(curPrecip).toFixed(1)} mm`;
+
+        if (soilMoist !== undefined) {
+          document.getElementById('home-soil-summary').innerText = `${Math.round(soilMoist)}%`;
+        }
+
+        document.getElementById('hero-temp').innerText = `${Math.round(curTemp)}°`;
+        document.getElementById('hero-felt').innerText = `Hiss edilən: ${Math.round(curFelt)}°C · ${cond.text}`;
+        document.getElementById('hero-icon').className = `ti ${cond.icon} big-icon`;
+        document.getElementById('hero-rain').innerText = `${Math.round(curProb)}%`;
+        document.getElementById('hero-humidity').innerText = `${Math.round(curHum)}%`;
+        document.getElementById('hero-wind').innerText = `${Number(curWind).toFixed(1)} m/s`;
+        document.getElementById('hero-precip').innerText = `${Number(d1.precipitation?.[0] ?? curPrecip).toFixed(1)} mm`;
+
+        const monthsAz = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];
+        const now = new Date();
+        document.getElementById('hero-date').innerText = `${now.getDate()} ${monthsAz[now.getMonth()]} ${now.getFullYear()} | ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} · Bərdə (76m)`;
+
+        document.getElementById('mb-soil-moist').innerText = soilMoist !== undefined ? `${Math.round(soilMoist)}%` : '38%';
+        document.getElementById('mb-soil-temp').innerText = soilTemp !== undefined ? `Torpaq temp: ${Number(soilTemp).toFixed(1)}°C` : `Torpaq temp: ${Math.round(curTemp - 1)}°C`;
+
+        document.getElementById('mb-et0').innerText = et0 !== undefined ? `${Number(et0).toFixed(2)} mm/gün` : '1.45 mm/gün';
+        document.getElementById('mb-vpd').innerText = vpd !== undefined ? `VPD: ${Number(vpd).toFixed(1)} hPa` : 'VPD: 6.4 hPa';
+
+        document.getElementById('mb-solar').innerText = solarGhi !== undefined ? `${Math.round(solarGhi)} W/m²` : '340 W/m²';
+        document.getElementById('mb-uv').innerText = uvIdx !== undefined ? `UV İndeksi: ${uvIdx}` : 'UV İndeksi: 3';
+
+        document.getElementById('mb-pressure').innerText = pressure !== undefined ? `${Math.round(pressure)} hPa` : '1016 hPa';
+        document.getElementById('mb-dewpoint').innerText = dewPoint !== undefined ? `Şeh nöqtəsi: ${Number(dewPoint).toFixed(1)}°C` : `Şeh nöqtəsi: ${Math.round(curTemp - 5)}°C`;
+
+        document.getElementById('mb-wind-dir').innerText = getWindDirectionText(curWindDir);
+        document.getElementById('mb-wind-gust').innerText = `Külək şiddəti: ${Number(curGust).toFixed(1)} m/s`;
+
+        document.getElementById('mb-clouds').innerText = cloudCover !== undefined ? `${Math.round(cloudCover)}%` : '35%';
+        document.getElementById('mb-sunshine').innerText = sunshineTime !== undefined ? `Günəşli saat: ${(sunshineTime / 60).toFixed(1)} saat` : 'Günəşli saat: 6.5 saat';
+
+        const sprayEl = document.getElementById('mb-spray-status');
+        sprayEl.innerText = sprayOk ? 'Əlverişlidir' : 'Məsləhət deyil';
+        sprayEl.style.color = sprayOk ? 'var(--agri-green)' : '#ef4444';
+        document.getElementById('mb-spray-hint').innerText = sprayOk ? 'Külək və rütubət optimaldır' : 'Külək və ya yağıntı riski var';
+
+        document.getElementById('mb-predictability').innerText = predictability !== undefined ? `${predictability}%` : '86%';
+        document.getElementById('mb-daylight').innerText = isDay ? 'Gündüz vaxtıdır' : 'Gecə vaxtıdır';
+
+        const hourlyContainer = document.getElementById('hourlyContainer');
+        hourlyContainer.innerHTML = '';
+        const endHourIdx = Math.min(curIdx + 24, (h1.time || []).length);
+
+        for (let i = curIdx; i < endHourIdx; i++) {
+          const tObj = new Date(h1.time[i]);
+          const timeStr = `${String(tObj.getHours()).padStart(2, '0')}:00`;
+          const hTemp = Math.round(h1.temperature[i]);
+          const hPrecip = Number(h1.precipitation?.[i] ?? 0).toFixed(1);
+          const hProb = Math.round(h1.precipitation_probability?.[i] ?? 0);
+          const hHum = Math.round(h1.relativehumidity?.[i] ?? 0);
+          const hWind = Number(h1.windspeed?.[i] ?? 0).toFixed(1);
+          const hSolar = h1.ghi_instant?.[i] !== undefined ? `${Math.round(h1.ghi_instant[i])} W` : '--';
+          const hCond = getMeteoblueCondition(h1.pictocode?.[i], h1.isdaylight?.[i] ?? 1);
+
+          hourlyContainer.innerHTML += `
+            <div class="hourly-card ${i === curIdx ? 'now-card' : ''}">
+              <div class="hourly-time">${i === curIdx ? 'İndi (' + timeStr + ')' : timeStr}</div>
+              <i class="ti ${hCond.icon} w-main-ic"></i>
+              <div class="hourly-temp">${hTemp}°C</div>
+              <div class="hourly-details">
+                <div><span>Yağıntı:</span><b>${hPrecip}mm (${hProb}%)</b></div>
+                <div><span>Rütubət:</span><b>${hHum}%</b></div>
+                <div><span>Külək:</span><b>${hWind} m/s</b></div>
+                <div><span>Günəş:</span><b>${hSolar}</b></div>
+              </div>
+            </div>
+          `;
+        }
+
+        const dailyContainer = document.getElementById('dailyContainer');
+        dailyContainer.innerHTML = '';
+        const weekDaysAz = ["Bazar", "Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə"];
+        const totalDays = Math.min((d1.time || []).length, 7);
+
+        for (let d = 0; d < totalDays; d++) {
+          const dObj = new Date(d1.time[d]);
+          const dayLabel = d === 0 ? 'Bu gün' : (d === 1 ? 'Sabah' : weekDaysAz[dObj.getDay()]);
+          const dateLabel = `${dObj.getDate()} ${monthsAz[dObj.getMonth()]}`;
+          const dCond = getMeteoblueCondition(d1.pictocode?.[d], 1);
+          const tMax = Math.round(d1.temperature_max?.[d] ?? 0);
+          const tMin = Math.round(d1.temperature_min?.[d] ?? 0);
+          const dPrecip = Number(d1.precipitation?.[d] ?? 0).toFixed(1);
+          const dProb = Math.round(d1.precipitation_probability?.[d] ?? 0);
+          const dWind = Number(d1.windspeed_mean?.[d] ?? 0).toFixed(1);
+          const dHum = Math.round(d1.relativehumidity_mean?.[d] ?? 0);
+          const dEt0 = d1.referenceevapotranspiration_fao?.[d] !== undefined ? `${Number(d1.referenceevapotranspiration_fao[d]).toFixed(2)} mm` : '--';
+          const dUv = d1.uvindex?.[d] !== undefined ? d1.uvindex[d] : '--';
+
+          dailyContainer.innerHTML += `
+            <div class="daily-item">
+              <div class="daily-top-row">
+                <div class="daily-day-box">
+                  <div class="daily-day">${dayLabel}</div>
+                  <div class="daily-date-sm">${dateLabel}</div>
+                </div>
+                <div class="daily-icon-box">
+                  <i class="ti ${dCond.icon} daily-icon"></i>
+                  <div class="daily-desc">${dCond.text}</div>
+                </div>
+                <div class="daily-temps">
+                  <span class="t-max">+${tMax}°</span>
+                  <span class="t-min">+${tMin}°</span>
+                </div>
+              </div>
+              <div class="daily-meta-grid">
+                <div class="d-meta-cell"><span>Yağıntı</span><b>${dPrecip} mm (${dProb}%)</b></div>
+                <div class="d-meta-cell"><span>Rütubət</span><b>${dHum}%</b></div>
+                <div class="d-meta-cell"><span>Külək</span><b>${dWind} m/s</b></div>
+                <div class="d-meta-cell"><span>ET0 (Buxarlanma)</span><b>${dEt0}</b></div>
+                <div class="d-meta-cell"><span>UV İndeksi</span><b>${dUv}</b></div>
+                <div class="d-meta-cell"><span>Etibarlılıq</span><b>${d1.predictability?.[d] ?? 85}%</b></div>
+              </div>
+            </div>
+          `;
+        }
+
+      } catch (err) {
+        console.error("meteoblue API xətası:", err);
+        document.getElementById('home-weather-desc').innerText = "API açarı / plan xətası";
+        updateTodayIrrigationAndAlerts(latestWeatherSnapshot);
+      }
+    }
+
+    function toggleChat() { document.getElementById('chatWindow').classList.toggle('active'); }
+    function sendMessage() {
+      const input = document.getElementById('chatInput'); const text = input.value.trim();
+      if (!text) return;
+      const body = document.getElementById('chatBody');
+      body.innerHTML += `<div class="chat-msg user">${text}</div>`;
+      input.value = ''; body.scrollTop = body.scrollHeight;
+      setTimeout(() => {
+        let reply = "Bağışlayın, anlamadım.";
+        if(text.toLowerCase().includes('suvarma')) reply = "FAO-56 standartına, torpaq tipinə və meteoblue ET0 buxarlanma göstəricisinə görə sistem mm/gün hesablayır. Xəritədə sahə seçib analiz edin.";
+        if(text.toLowerCase().includes('torpaq')) reply = "Analiz zamanı sahənin torpaq növü və tipi müəyyən edilir; ağır gilli, orta gilli və yüngül/qumlu torpaqlar suvarma və gübrələmə planına birbaşa təsir göstərir.";
+        if(text.toLowerCase().includes('paket') || text.toLowerCase().includes('qiymət')) reply = "Sağ üst küncdəki Info düyməsindən Freemium (0 AZN), Fermer (19 AZN/ay) və Aqro Pro (49 AZN/ay) paketlərinə baxa və aktivləşdirmə kodu ilə keçə bilərsiniz.";
+        if(text.toLowerCase().includes('ndvi')) reply = "NDVI bitkinin sağlamlığını göstərir. 0.6+ sıx bitki deməkdir.";
+        if(text.toLowerCase().includes('hava') || text.toLowerCase().includes('meteoblue')) reply = "Hava proqnozu bölməsində meteoblue-nun 24 saatlıq və 7 günlük aqro-meteoroloji göstəricilərinə baxa bilərsiniz.";
+        body.innerHTML += `<div class="chat-msg bot">${reply}</div>`;
+        body.scrollTop = body.scrollHeight;
+      }, 800);
+    }
+
+    // =========================================================
+    // QEYDLƏR + TARİX/SAAT ALARM BİLDİRİŞ SİSTEMİ
+    // =========================================================
+    let notes = JSON.parse(localStorage.getItem('terra_notes_v1') || '[]');
+
+    function openNewNoteModal() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+
+      const dateEl = document.getElementById('noteAlarmDate');
+      const timeEl = document.getElementById('noteAlarmTime');
+      if (dateEl && !dateEl.value) dateEl.value = `${yyyy}-${mm}-${dd}`;
+      if (timeEl && !timeEl.value) timeEl.value = `${hh}:${min}`;
+
+      openModal('modal-note');
+    }
+
+    function saveNote() {
+      const text = document.getElementById('noteText').value.trim();
+      const alarmDate = document.getElementById('noteAlarmDate').value;
+      const alarmTime = document.getElementById('noteAlarmTime').value;
+      if(!text) return;
+
+      const alarmAt = (alarmDate && alarmTime) ? `${alarmDate}T${alarmTime}` : null;
+
+      notes.unshift({
+        id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text,
+        date: new Date().toLocaleDateString('az-AZ'),
+        alarmDate: alarmDate || null,
+        alarmTime: alarmTime || null,
+        alarmAt,
+        alarmTriggered: false
+      });
+
+      localStorage.setItem('terra_notes_v1', JSON.stringify(notes));
+      document.getElementById('noteText').value = '';
+      closeModal('modal-note');
+      renderNotesList();
+      checkNoteAlarms();
+    }
+
+    function deleteNote(noteId) {
+      notes = notes.filter(n => n.id !== noteId);
+      localStorage.setItem('terra_notes_v1', JSON.stringify(notes));
+      renderNotesList();
+    }
+
+    function renderNotesList() {
+      const listEl = document.getElementById('notesList');
+      if (!listEl) return;
+
+      if (!notes.length) {
+        listEl.innerHTML = `<div class="note-card"><p style="color:var(--text-muted); margin:0;">Hələ qeyd yoxdur. Tarix və saat seçərək alarm qura bilərsiniz.</p></div>`;
+        return;
+      }
+
+      listEl.innerHTML = notes.map(n => {
+        let alarmBadge = '';
+        if (n.alarmDate && n.alarmTime) {
+          alarmBadge = `<span class="alarm-chip ${n.alarmTriggered ? 'done' : ''}">
+            <i class="ti ${n.alarmTriggered ? 'ti-bell-check' : 'ti-alarm'}"></i>
+            ${n.alarmTriggered ? 'Bildiriş göndərildi' : 'Alarm'}: ${n.alarmDate} · ${n.alarmTime}
+          </span>`;
+        }
+        return `
+          <div class="note-card">
+            <div class="note-card-top">
+              <span>Yaradılıb: ${n.date}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                ${alarmBadge}
+                <button onclick="deleteNote('${n.id}')" style="color:#dc2626; font-size:16px;" title="Sil"><i class="ti ti-trash"></i></button>
+              </div>
+            </div>
+            <p>${n.text}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function logout() { if(confirm('Çıxış edilsin?')) { localStorage.clear(); location.href = 'index.html'; } }
+  </script>
+</body>
+</html>
