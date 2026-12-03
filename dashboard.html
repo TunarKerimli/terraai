@@ -809,7 +809,7 @@
   <div class="global-top-right-bar">
     <button class="info-plan-btn" onclick="openInfoPackagesModal()" title="Terra AI Paketlər və Məlumat">
       <i class="ti ti-info-circle"></i>
-      <span>Info</span>
+      <span>Paketlər və Məlumat</span>
       <span class="plan-pill-tag" id="activePlanTopBadge">Freemium</span>
     </button>
   </div>
@@ -1261,13 +1261,16 @@
     <div class="modal-content wide-modal">
       <div class="modal-header">
         <div>
-          <div class="modal-title">Terra AI — Paketlər və Tariflər</div>
-          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Fermerlər üçün uyğunlaşdırılmış aylıq və mövsümi planlar · Aktivləşdirmə kodu ilə keçid</div>
+          <div class="modal-title">Terra AI — Paket seçimi və ətraflı məlumat</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">İstifadə ehtiyacınıza uyğun paketi seçin, imkanları və limitləri müqayisə edin</div>
         </div>
         <button class="modal-close" onclick="closeModal('modal-info-packages')"><i class="ti ti-x"></i></button>
       </div>
       <div class="modal-body">
+        <div style="font-size:13px; line-height:1.6; color:var(--text-muted); margin-bottom:16px;">Terra AI peyk əsaslı sahə monitorinqi, bitki örtüyü və nəmlik indeksləri, hava məlumatları və aqronomik planlama imkanlarını bir paneldə birləşdirir. Paketlər analiz sayı, sahə ölçüsü və əlavə alətlərə çıxışa görə fərqlənir. İstənilən vaxt bu pəncərədən paket məlumatlarına yenidən baxa bilərsiniz.</div>
         <div class="pricing-cards-grid" id="pricingCardsGrid"></div>
+
+        <button class="btn-primary" id="continueFreemiumBtn" style="margin:0 0 16px; background:#475569;" onclick="continueWithFreemium()">Freemium paketi ilə davam et</button>
 
         <div class="code-unlock-box" id="codeUnlockBox">
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1648,6 +1651,7 @@
 
       currentPlanId = targetPkg.id;
       localStorage.setItem('terra_active_plan_v1', currentPlanId);
+      localStorage.setItem('terra_package_choice_made_v1', '1');
       applyPackagePermissionsUI();
       renderPricingCards();
       hideCodeUnlockBox();
@@ -1659,6 +1663,27 @@
         true,
         true
       );
+    }
+
+    function continueWithFreemium() {
+      currentPlanId = 'freemium';
+      localStorage.setItem('terra_active_plan_v1', currentPlanId);
+      localStorage.setItem('terra_package_choice_made_v1', '1');
+      applyPackagePermissionsUI();
+      closeModal('modal-info-packages');
+      pushNotification(
+        'Freemium paketi seçildi',
+        'Başlanğıc paketlə Terra AI-dan istifadə etməyə başlaya bilərsiniz.',
+        `pkg_freemium_${Date.now()}`,
+        true,
+        false
+      );
+    }
+
+    function showInitialPackageSelection() {
+      if (localStorage.getItem('terra_package_choice_made_v1') === '1') return;
+      renderPricingCards();
+      openInfoPackagesModal();
     }
 
     function openFarmsOrUpgrade() {
@@ -2273,28 +2298,48 @@
       }
     }
 
-    function applyAnalysisOverlayToLayer(targetLayer, scoreVal, titleText = '') {
+    function getSpatialFeatureScore(feature) {
+      const props = feature?.properties || feature || {};
+      const key = currentIndexType === 'moisture' ? 'NDMI' : (currentIndexType === 'water' ? 'NDWI' : 'NDVI');
+      const candidates = [props[key], props[key.toLowerCase()], props.mean, props.value, props.score, props.ndvi];
+      for (const candidate of candidates) {
+        const value = Number(candidate);
+        if (Number.isFinite(value) && value >= -1 && value <= 1) return value;
+      }
+      return null;
+    }
+
+    function applyAnalysisOverlayToLayer(targetLayer, scoreVal, titleText = '', spatialFeatures = null) {
       if (!targetLayer) return;
       const palette = getAnalysisHeatmapColors(scoreVal);
 
       if (targetLayer === bardaLayer && autoFieldsLayer && map.hasLayer(autoFieldsLayer)) {
+        const features = Array.isArray(spatialFeatures)
+          ? spatialFeatures
+          : (spatialFeatures?.type === 'FeatureCollection' ? spatialFeatures.features : []);
+        const featureScores = features.map(getSpatialFeatureScore);
+        let featureIndex = 0;
+
         autoFieldsLayer.eachLayer(group => {
           if (group.eachLayer) {
-            group.eachLayer(l => {
-              const c = l.getBounds ? l.getBounds().getCenter() : { lat: 40.37, lng: 47.12 };
-              const spatialOffset = (Math.sin(c.lat * 850) * Math.cos(c.lng * 850)) * 0.24;
-              const localScore = Math.max(0.12, Math.min(0.95, Number(scoreVal) + spatialOffset));
-              const localPal = getAnalysisHeatmapColors(localScore);
-              l.analyzedPalette = localPal;
-              if (l.setStyle) {
-                l.setStyle({
+            group.eachLayer(layer => {
+              const spatialScore = featureScores[featureIndex++];
+              const localPalette = spatialScore === null || spatialScore === undefined
+                ? palette
+                : getAnalysisHeatmapColors(spatialScore);
+              layer.analyzedPalette = localPalette;
+              if (layer.setStyle) {
+                layer.setStyle({
                   color: '#ffffff',
-                  fillColor: localPal.fill,
-                  fillOpacity: localPal.opacity,
+                  fillColor: localPalette.fill,
+                  fillOpacity: localPalette.opacity,
                   weight: 1.8
                 });
               }
             });
+          } else if (group.setStyle) {
+            group.analyzedPalette = palette;
+            group.setStyle({ color: '#ffffff', fillColor: palette.fill, fillOpacity: palette.opacity, weight: 1.8 });
           }
         });
         return;
@@ -2439,6 +2484,7 @@
     window.addEventListener('load', () => {
       applyPackagePermissionsUI();
       initMap();
+      setTimeout(showInitialPackageSelection, 450);
       fetchMeteoblueWeather();
       renderSavedPlansList();
       renderFarmsList();
@@ -2810,7 +2856,7 @@
           const visualScore = currentIndexType === 'moisture'
             ? (data.indices?.NDMI?.mean ?? ndviMean)
             : (currentIndexType === 'water' ? (data.indices?.NDWI?.mean ?? ndviMean) : ndviMean);
-          applyAnalysisOverlayToLayer(targetLayerForPaint, visualScore, fieldName);
+          applyAnalysisOverlayToLayer(targetLayerForPaint, visualScore, fieldName, data.spatial_features || data.heatmap?.features || data.heatmap || null);
 
           closeBottomSheet();
           const waterReq = data.wai_plan?.water ?? data.plans?.irrigation ?? "14.2 mm";
@@ -2819,22 +2865,9 @@
         } else {
           alert(data.message || "Analiz cavabı alınmadı.");
         }
-      } catch (error) { 
-        incrementMonthlyUsageCount();
-        const simulatedScore = Number((0.28 + Math.abs(Math.sin(safeLat * 430 + safeLon * 430)) * 0.62).toFixed(4));
-        applyAnalysisOverlayToLayer(targetLayerForPaint, simulatedScore, fieldName);
-
-        closeBottomSheet();
-        showResultModal(
-          fieldName,
-          String(simulatedScore),
-          "14.2 mm",
-          `${fieldName} (${safeArea} ha) üzrə peyk məlumatlarına əsasən sahə xəritədə rəng şkalası ilə vizuallaşdırıldı. Torpaq nəmliyini qorumaq üçün növbəti günlərdə suvarma və hava şəraiti izlənməlidir.`,
-          null,
-          safeLat,
-          safeLon,
-          safeArea
-        );
+      } catch (error) {
+        console.error('Real peyk analizi əlçatan deyil:', error);
+        alert('Real peyk analizi serverinə qoşulmaq mümkün olmadı. Xəritədə saxta göstərici yaradılmadı. API serverini başladın və yenidən cəhd edin.');
       } finally { 
         loader.classList.remove('active');
       }
