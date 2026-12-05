@@ -26,7 +26,102 @@
       --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
       --radius: 16px;
     }
-    
+    /* ===== ASK TERRA AI — Plan Məqaləsindən Təsərrüfat Sorğusu ===== */
+.btn-ask-terra {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, var(--primary), var(--agri-green));
+  color: white; padding: 11px 18px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 800; margin-bottom: 16px;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.25);
+  transition: 0.2s; cursor: pointer; border: none;
+}
+.btn-ask-terra:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(14, 165, 233, 0.32); }
+.btn-ask-terra i { font-size: 18px; }
+
+.modal-content.terra-farm-modal { max-width: 720px; height: 88vh; max-height: 800px; }
+.tf-hero {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--agri-green) 100%);
+  color: white; padding: 18px 20px; border-radius: 18px; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.tf-hero i {
+  font-size: 30px; background: rgba(255,255,255,0.2);
+  width: 52px; height: 52px; border-radius: 14px;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.tf-hero-title { font-size: 17px; font-weight: 800; margin-bottom: 3px; }
+.tf-hero-sub { font-size: 12.5px; opacity: 0.92; }
+
+.tf-category-label {
+  font-size: 13px; font-weight: 700; color: var(--text-main);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.tf-category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+.tf-cat-btn {
+  background: white; border: 1.5px solid var(--border);
+  border-radius: 14px; padding: 14px; display: flex; align-items: center;
+  gap: 12px; cursor: pointer; transition: 0.2s; text-align: left;
+}
+.tf-cat-btn:hover { border-color: var(--primary); background: var(--primary-light); transform: translateY(-2px); }
+.tf-cat-btn.active { border-color: var(--agri-green); background: #f0fdf4; }
+.tf-cat-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: grid; place-items: center; font-size: 22px;
+  background: var(--primary-light); color: var(--primary); flex-shrink: 0;
+}
+.tf-cat-btn.active .tf-cat-icon { background: #d1fae5; color: #059669; }
+.tf-cat-text b { display: block; font-size: 13.5px; font-weight: 800; color: var(--text-main); }
+.tf-cat-text small { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+.tf-chat-box {
+  background: var(--bg-main); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px; min-height: 140px;
+  max-height: 340px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px; flex: 1;
+}
+.tf-msg {
+  max-width: 90%; padding: 12px 15px; border-radius: 14px;
+  font-size: 13px; line-height: 1.6; white-space: pre-line;
+}
+.tf-msg.bot {
+  background: white; color: var(--text-main); border: 1px solid var(--border);
+  align-self: flex-start; border-left: 3px solid var(--agri-green);
+}
+.tf-msg.user { background: var(--primary); color: white; align-self: flex-end; }
+
+@media (max-width: 900px) {
+  .tf-category-grid { grid-template-columns: 1fr; }
+  .modal-content.terra-farm-modal { height: 90vh; max-height: 90vh; }
+}
+        /* ===== AI Chatbot — Yeni stillər ===== */
+    .chat-header h4 { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:800; }
+    .chat-msg.user, .chat-msg.bot { white-space: pre-line; }
+    .chat-suggestions {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-top: 4px; align-self: flex-start; max-width: 100%;
+    }
+    .chat-chip {
+      background: white; border: 1px solid var(--border);
+      color: var(--primary); padding: 6px 12px; border-radius: 99px;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s;
+      white-space: nowrap;
+    }
+    .chat-chip:hover { background: var(--primary-light); border-color: var(--primary); transform: translateY(-1px); }
+    .chat-typing {
+      display: inline-flex; gap: 4px; align-items: center;
+      padding: 12px 16px;
+    }
+    .chat-typing span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text-muted);
+      animation: terraBlink 1.4s infinite both;
+    }
+    .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes terraBlink {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1); }
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; }
     a { text-decoration: none; color: inherit; }
@@ -1015,6 +1110,9 @@
         </button>
 
         <div class="article-hero-box">
+          <button class="btn-ask-terra" onclick="openAskTerraModal()">
+  <i class="ti ti-message-chatbot"></i> Təsərrüfatınız barədə TerraAI-dan soruşun
+</button>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <span class="saved-plan-badge" id="artBadge">Aqronomik Plan Məqaləsi</span>
             <span class="saved-plan-meta" id="artCreatedAt">--</span>
@@ -1239,15 +1337,24 @@
     <div class="mob-item" onclick="switchView('weekly-weather-view', this)"><i class="ti ti-cloud"></i> Hava</div>
   </nav>
 
-  <!-- AI CHATBOT -->
+  <!-- AI CHATBOT (TAM VERSİYA) -->
   <div class="chat-fab" onclick="toggleChat()"><i class="ti ti-message-chatbot"></i></div>
   <div class="chat-window" id="chatWindow">
     <div class="chat-header">
-      <h4>Terra AI Köməkçisi</h4>
+      <h4><i class="ti ti-message-chatbot"></i> Terra AI Köməkçisi</h4>
       <button class="modal-close" onclick="toggleChat()" style="color:white;"><i class="ti ti-x"></i></button>
     </div>
     <div class="chat-body" id="chatBody">
-      <div class="chat-msg bot">Salam! Mənə suvarma, torpaq tipi, paketlər, meteoblue proqnozu və ya xəritə ilə bağlı sual verə bilərsiniz.</div>
+      <div class="chat-msg bot">Salam! 🌾 Mən Terra AI köməkçisiyəm. Suvarma, torpaq, gübrə, əkin vaxtı, peyk indeksləri, hava, xəritə, paketlər və qeydlər barədə sual verə bilərsən.</div>
+      <div class="chat-suggestions" id="chatSuggestions">
+        <button class="chat-chip" onclick="askQuick('Suvarma nə vaxt lazımdır?')">💧 Suvarma</button>
+        <button class="chat-chip" onclick="askQuick('NDVI nədir?')">🛰️ NDVI</button>
+        <button class="chat-chip" onclick="askQuick('Hava necədir?')">🌤️ Hava</button>
+        <button class="chat-chip" onclick="askQuick('Gübrə norması nə qədərdir?')">🧪 Gübrə</button>
+        <button class="chat-chip" onclick="askQuick('Paketlər və qiymətlər')">💳 Paketlər</button>
+        <button class="chat-chip" onclick="askQuick('Torpaq tipi nə təsir edir?')">🌱 Torpaq</button>
+        <button class="chat-chip" onclick="askQuick('Sahə necə çəkilir?')">🗺️ Xəritə</button>
+      </div>
     </div>
     <div class="chat-footer">
       <input type="text" id="chatInput" placeholder="Sualınızı yazın..." onkeypress="if(event.key==='Enter') sendMessage()">
@@ -1432,7 +1539,477 @@
   <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
   
   <script>
-    // =========================================================
+    /* =========================================================
+   TERRA AI — PLAN MƏQALƏSİNDƏN TƏSƏRRÜFAT SORĞU SİSTEMİ
+   ========================================================= */
+
+function tfEsc(s) {
+  return String(s || '').replace(/[&<>"']/g, c =>
+    ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+function getCurrentPlanContext() {
+  const get = (id, def = '') => {
+    const el = document.getElementById(id);
+    return el ? (el.textContent || def).trim() : def;
+  };
+  const indices = {};
+  document.querySelectorAll('#artIndicesRow .air-box').forEach(box => {
+    const k = (box.querySelector('small')?.textContent || '').trim();
+    const v = (box.querySelector('b')?.textContent || '').trim();
+    if (k && v && v !== '--') indices[k] = v;
+  });
+  return {
+    title:        get('artTitle', 'Təsərrüfat'),
+    subtitle:     get('artSubtitle'),
+    createdAt:    get('artCreatedAt'),
+    soilTitle:    get('artSoilTitle'),
+    soilImpact:   get('artSoilImpact'),
+    weatherCond:  get('artWCond'),
+    weatherTempHum: get('artWTempHum'),
+    weatherWindRain: get('artWWindRain'),
+    weatherSoilEt: get('artWSoilEt'),
+    indices
+  };
+}
+
+function openAskTerraModal() {
+  const ctx = getCurrentPlanContext();
+  document.getElementById('tfFarmTitle').textContent = ctx.title || 'Təsərrüfat';
+  document.getElementById('tfFarmSubtitle').textContent =
+    ctx.subtitle || (ctx.createdAt ? 'Yadda saxlanma: ' + ctx.createdAt : 'Plan məlumatları hazırdır');
+
+  const chatBox = document.getElementById('tfChatBox');
+  chatBox.innerHTML = '<div class="tf-msg bot">Salam! 🌾 Mən Terra AI köməkçisiyəm. <b>' +
+    tfEsc(ctx.title || 'təsərrüfatınız') +
+    '</b> barədə hansı mövzuda məsləhət almaq istəyirsiniz? Yuxarıdan <b>Suvarma</b>, <b>Gübrələmə</b>, <b>Dərmanlama</b> və ya <b>Bitki örtüyü</b> seçin — sizin plan məlumatlarınıza əsaslanaraq cavab verəcəyəm.</div>';
+
+  document.querySelectorAll('.tf-cat-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('modal-ask-terra').classList.add('active');
+}
+
+function closeAskTerraModal() {
+  document.getElementById('modal-ask-terra').classList.remove('active');
+}
+
+function selectTerraCategory(cat, btn) {
+  document.querySelectorAll('.tf-cat-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const ctx = getCurrentPlanContext();
+  const chatBox = document.getElementById('tfChatBox');
+  const labels = { suvarma: '💧 Suvarma', gubre: '🧪 Gübrələmə', derman: '🐛 Dərmanlama', bitki: '🌿 Bitki örtüyü' };
+
+  const userMsg = document.createElement('div');
+  userMsg.className = 'tf-msg user';
+  userMsg.textContent = labels[cat] + ' barədə məlumat ver';
+  chatBox.appendChild(userMsg);
+
+  const botMsg = document.createElement('div');
+  botMsg.className = 'tf-msg bot';
+  botMsg.innerHTML = '<i>Düşünürəm...</i>';
+  chatBox.appendChild(botMsg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  setTimeout(() => {
+    botMsg.innerHTML = generateTerraFarmResponse(cat, ctx);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }, 350);
+}
+
+function generateTerraFarmResponse(cat, ctx) {
+  const t = ctx.title || 'Təsərrüfat';
+  const soilRaw = ctx.soilTitle || '';
+  const soil = soilRaw.replace(/^Torpaq Növü və Tipi:\s*/i, '').trim();
+  const soilAll = (soilRaw + ' ' + (ctx.soilImpact || '')).toLowerCase();
+  const isHeavy  = /ağır|agir/.test(soilAll);
+  const isLight  = /yüngül|yungul|qumlu/.test(soilAll);
+  const isSaline = /şoran|soran|duzlu/.test(soilAll);
+  const isMeadow = /boz|çəmən|cemen/.test(soilAll);
+
+  const num = v => { const n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? null : n; };
+  const ndvi = num(ctx.indices.NDVI) ?? 0.5;
+  const ndmi = num(ctx.indices.NDMI) ?? 0.4;
+  const ndwi = num(ctx.indices.NDWI) ?? 0.3;
+  const ndviStr = ctx.indices.NDVI || '—';
+  const ndmiStr = ctx.indices.NDMI || '—';
+  const ndwiStr = ctx.indices.NDWI || '—';
+
+  const wParts = [];
+  if (ctx.weatherCond)     wParts.push(ctx.weatherCond);
+  if (ctx.weatherTempHum)  wParts.push(ctx.weatherTempHum);
+  if (ctx.weatherWindRain) wParts.push(ctx.weatherWindRain);
+  if (ctx.weatherSoilEt)   wParts.push(ctx.weatherSoilEt);
+  const wLine = wParts.filter(Boolean).join(' · ');
+
+  let et0 = '4.2', soilMoist = '42';
+  const m1 = (ctx.weatherSoilEt || '').match(/ET0[:\s]*([\d.,]+)/i); if (m1) et0 = m1[1].replace(',', '.');
+  const m2 = (ctx.weatherSoilEt || '').match(/(\d+)\s*%/);         if (m2) soilMoist = m2[1];
+
+  const sub = (ctx.subtitle || '').toLowerCase();
+  let crop = 'bitki';
+  if (/pambıq|pambiq/.test(sub)) crop = 'pambıq';
+  else if (/buğda|bughda|arpa/.test(sub)) crop = 'buğda/arpa';
+  else if (/qarğıdalı|qargidali/.test(sub)) crop = 'qarğıdalı';
+  else if (/yonca/.test(sub)) crop = 'yonca';
+  else if (/nar/.test(sub)) crop = 'nar';
+  else if (/tərəvəz|tervez/.test(sub)) crop = 'tərəvəz';
+
+  if (cat === 'suvarma') {
+    const advice = [];
+    if (isHeavy)      advice.push('Ağır gillicəli torpaq — suyu uzun saxlayır. Az-az, dərin suvarma: hər 10–14 gün, 30–35 mm.');
+    else if (isLight) advice.push('Yüngül/qumlu torpaq — suyu tez keçirir. Tez-tez, kiçik normalarla: hər 5–7 gün, 15–20 mm.');
+    else              advice.push('Orta gillicəli torpaq — standart rejim: hər 7–10 gün, 22–28 mm.');
+    if (isSaline)     advice.push('Şoran torpaq: yuyucu suvarma tələb olunur, hər 3-cü suvarmada +20% norma.');
+    if (ndmi < 0.3)   advice.push('⚠️ NDMI aşağıdır (' + ndmiStr + ') — bitkidə nəmlik stressi var, suvarma təxirə salınmasın.');
+    else if (ndmi > 0.6) advice.push('✅ NDMI yüksəkdir (' + ndmiStr + ') — nəmlik kifayətdir, suvarmanı gözlətmək olar.');
+    return '<b>💧 ' + tfEsc(t) + ' — Suvarma tövsiyəsi</b>\n' +
+      '<i>Torpaq: ' + tfEsc(soil || 'məlum deyil') + '</i>\n\n' +
+      '• ET0: ~' + et0 + ' mm · Torpaq nəmliyi: ' + soilMoist + '%\n' +
+      '• NDMI (bitki nəmliyi): ' + ndmiStr + '\n' +
+      (wLine ? '• Şərait: ' + tfEsc(wLine) + '\n' : '') + '\n' +
+      advice.map(a => '• ' + a).join('\n') +
+      '\n\n📌 Qayda: nəmlik < 45% və ET0 > 4 mm olduqda suvarma vacibdir. Damcı → 8–12 mm, Şırım → 25–30 mm / dəfə.';
+  }
+
+  if (cat === 'gubre') {
+    const norms = {
+      'pambıq': 'N 150–180, P₂O₅ 80, K₂O 60 kq/ha (3 hissədə)',
+      'buğda/arpa': 'N 120–140, P 60–70, K 40–50 kq/ha',
+      'qarğıdalı': 'N 180–220, P 80, K 60 kq/ha',
+      'yonca': 'N 30 (başlanğıc), P 60, K 80 kq/ha',
+      'nar': 'N 80–100, P 50, K 70 kq/ha',
+      'tərəvəz': 'N 100–130, P 60, K 80 kq/ha',
+      'bitki': 'N 120–150, P 70, K 60 kq/ha'
+    };
+    let soilAdv = '';
+    if (isMeadow) soilAdv = 'Boz-çəmən torpaq üçün üzvü gübrə (10–15 t/ha) + fosforla başlayın.';
+    else if (isSaline) soilAdv = 'Şoran torpaqda gübrəni hissə-hissə verin, gips + yuyucu suvarma ilə.';
+    else if (isHeavy) soilAdv = 'Ağır torpaqda fosforu dərin (15–20 sm) verin.';
+    return '<b>🧪 ' + tfEsc(t) + ' — Gübrələmə tövsiyəsi</b>\n' +
+      '<i>Bitki: ' + crop + ' · Torpaq: ' + tfEsc(soil || 'məlum deyil') + '</i>\n\n' +
+      '• Norma: ' + norms[crop] + '\n' +
+      (soilAdv ? '• ' + soilAdv + '\n' : '') +
+      '• NDVI: ' + ndviStr + ' — ' +
+      (ndvi < 0.4 ? 'zəif inkişaf, azot takviyəsi vacibdir' :
+       ndvi < 0.6 ? 'orta, balanslı qidalanma' : 'yaxşı, kalium/fosfor diqqətdə') +
+      '\n\n📌 Qayda: gübrə yalnız torpaq nəmliyi > 40% olduqda verilsin. Yayda azot 2–3 hissədə, payızda fosfor tam.';
+  }
+
+  if (cat === 'derman') {
+    const risk = ndvi < 0.4
+      ? '⚠️ NDVI aşağıdır — xəstəlik/stress ehtimalı yüksək. Profilaktik fungisid tövsiyə olunur.'
+      : ndvi > 0.65
+        ? '✅ Bitki sağlamdır — yalnız zərərverici müşahidəsi əsasında çiləmə.'
+        : 'Orta risk — müntəzəm monitorinq aparılmalıdır.';
+    return '<b>🐛 ' + tfEsc(t) + ' — Dərmanlama tövsiyəsi</b>\n' +
+      '<i>Bitki örtüyü (NDVI): ' + ndviStr + ' · ' + tfEsc(ctx.weatherCond || 'Hava məlumatı yoxdur') + '</i>\n\n' +
+      '• Ən yaxşı vaxt: səhər 6–10 və ya axşam 18–21\n' +
+      '• Külək < 4 m/s, temperatur 15–25 °C, yağıntısız 6+ saat\n' +
+      '• Rütubət 85%-dən yuxarı → göbələk xəstəlikləri riski artır\n\n' + risk +
+      '\n\n📌 PPE (əlcək, maska) mütləqdir. Arıların aktiv olduğu saatlarda çiləməyin.';
+  }
+
+  if (cat === 'bitki') {
+    const idxEntries = Object.entries(ctx.indices || {}).filter(([, v]) => v && v !== '--');
+    const idxText = idxEntries.length ? idxEntries.map(([k, v]) => k + ': ' + v).join(' · ') : 'İndeks məlumatı yoxdur';
+    const status = ndvi >= 0.6 ? 'yaxşı (sağlam bitki)'
+                  : ndvi < 0.35 ? 'zəif (stress və ya seyrek örtük)'
+                  : 'orta (normal inkişaf)';
+    return '<b>🌿 ' + tfEsc(t) + ' — Bitki örtüyü təhlili</b>\n' +
+      '<i>' + tfEsc(idxText) + '</i>\n\n' +
+      '• NDVI ' + ndviStr + ' → ' + status + '\n' +
+      '• NDMI ' + ndmiStr + ' → ' + (ndmi < 0.3 ? 'nəmlik stressi' : 'nəmlik normaldır') + '\n' +
+      '• NDWI ' + ndwiStr + ' → ' + (ndwi > 0.3 ? 'su tutumu yaxşı' : 'su çatışmazlığı') + '\n' +
+      (ctx.soilImpact ? '\n📌 ' + tfEsc(ctx.soilImpact) + '\n' : '') +
+      '\n📌 Məsləhət: NDVI-də kəskin düşmə (5–7 gün) — suvarma, qidalanma və ya xəstəlik siqnalıdır.';
+  }
+
+  return 'Mövzu seçin.';
+}
+    // =============================
+      /* =========================================================
+       TERRA AI — TAM KÖMƏKÇİ SİSTEMİ
+       Yeni mövzu əlavə etmək: TERRA_AI_KB massivinə obyekt əlavə et
+       ========================================================= */
+
+    /* ---------- Köməkçi: təhlükəsiz məlumat oxuyucusu ---------- */
+    function terraSafe(fn, def) {
+      try { const v = fn(); return (v === undefined || v === null) ? def : v; }
+      catch (e) { return def; }
+    }
+    function terraSoilMoist() {
+      return terraSafe(() => latestWeatherSnapshot.soilMoist, 42);
+    }
+    function terraWeatherLine() {
+      return terraSafe(() => {
+        const w = latestWeatherSnapshot;
+        if (!w) return '';
+        const parts = [];
+        if (w.temp != null)     parts.push(`${w.temp}°C`);
+        if (w.wind != null)     parts.push(`külək ${w.wind} m/s`);
+        if (w.humidity != null) parts.push(`rütubət ${w.humidity}%`);
+        if (w.precip != null)   parts.push(`yağıntı ${w.precip} mm`);
+        return parts.length ? 'Hazırda: ' + parts.join(', ') + '.' : '';
+      }, '');
+    }
+
+    /* Azərbaycan hərflərini normallaşdır */
+    function terraNorm(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/ə/g,'e').replace(/ı/g,'i').replace(/ö/g,'o')
+        .replace(/ü/g,'u').replace(/ç/g,'c').replace(/ş/g,'s')
+        .replace(/ğ/g,'g')
+        .replace(/[^\p{L}\p{N}\s]/gu,' ')
+        .replace(/\s+/g,' ')
+        .trim();
+    }
+
+    /* =========================================================
+       BİLİK BAZASI — BURADAN GENİŞLƏNDİR
+       ========================================================= */
+    const TERRA_AI_KB = [
+
+      { id:'salam',
+        keys:['salam','salamlar','hello','hi','hey','gunaydin','axsham','sabahiniz xeyir','salam necesen'],
+        reply:()=> 'Salam! 👋 Mən Terra AI köməkçisiyəm. Suvarma, torpaq, gübrə, əkin vaxtı, peyk indeksləri, hava, xəritə və paketlər barədə sual verə bilərsən.' },
+
+      { id:'suvarma',
+        keys:['suvarma','sulama','suvarmali','su vermek','suvar','et0','evapotranspirasiya','ne vaxt suvarim','neche gun','su lazimdir'],
+        reply:()=> {
+          const et0 = terraSafe(() => latestWeatherSnapshot.et0, '≈4.2');
+          return `💧 Suvarma qərarı FAO-56 üsulu ilə ET0 + torpaq nəmliyinə görə verilir.\n` +
+                 `• Bugünkü ET0: ~${et0} mm\n` +
+                 `• Torpaq nəmliyi 0–10 sm: ${terraSoilMoist()}%\n` +
+                 `• Qayda: nəmlik < 45% və ET0 > 4 mm olduqda suvarma vacibdir.\n` +
+                 `• Damcı suvarma: 8–12 mm / 1 dəfə\n` +
+                 `• Şırım suvarma: 25–30 mm / 1 dəfə`;
+        } },
+
+      { id:'torpaq',
+        keys:['torpaq','torpaq tipi','gillice','gilliceli','qumlu','alluvial','ph','shoran','soran','duzlu','torpaq nemliyi','torpaq nemi'],
+        reply:()=> '🌱 Torpaq tipi suvarma və gübrəyə birbaşa təsir edir:\n' +
+                   '• Ağır gillicəli → suyu uzun saxlayır, az-az və dərin suvarma\n' +
+                   '• Yüngül/qumlu-gillicəli → tez-tez, kiçik normalarla suvarma\n' +
+                   '• Boz-çəmən (Bərdə üçün tipik) → pH 7–8, fosfor və üzvü gübrəyə yaxşı cavab\n' +
+                   '• Şoran torpaq → yuyucu suvarma + gips, gübrəni hissə-hissə ver\n' +
+                   '• Torpaq pH 7.5-dən yuxarı → turşulaşdırıcı üzvü gübrə istifadə et' },
+
+      { id:'gubre',
+        keys:['gubre','gubreleme','npk','azot','fosfor','kalium','nitrogen','ureya','ammofos','gubre normasi'],
+        reply:()=> '🧪 Bölünmüş gübrələmə (kq/ha):\n' +
+                   '• Pambıq: N 150–180, P₂O₅ 80, K₂O 60 (3 hissədə)\n' +
+                   '• Buğda: N 120–140, P 60–70\n' +
+                   '• Qarğıdalı: N 180–220, P 80, K 60\n' +
+                   '• Yonca: N 30 (başlanğıc), P 60, K 80\n' +
+                   'Qayda: gübrə yalnız torpaq nəmliyi > 40% olduqda verilsin.' },
+
+      { id:'ekin',
+        keys:['ekin','sepin','ekmek','pambiq','bughda','qargidali','yonca','nar','tervez','ne vaxt ekim','ekin vaxti','sepin vaxti'],
+        reply:()=> '🗓️ Bərdə rayonu üzrə optimal əkin vaxtları:\n' +
+                   '• Pambıq: 20 aprel – 10 may (torpaq 10 sm-də ≥14 °C)\n' +
+                   '• Buğda: 10 oktyabr – 5 noyabr\n' +
+                   '• Qarğıdalı: 15 aprel – 15 may\n' +
+                   '• Yonca: sentyabr–oktyabr və ya erkən yaz\n' +
+                   '• Nar: mart–aprel (suvarma ilə)\n' +
+                   '• Tərəvəz: 25 aprel – 20 may (şaxta riski bitəndən sonra)' },
+
+      { id:'indeksler',
+        keys:['ndvi','evi','savi','msavi','ndwi','ndmi','bsi','indeks','indeksler','ne demekdir','indeks nedir'],
+        reply:()=> '🛰️ Peyk indeksləri izahı:\n' +
+                   '• NDVI — bitki yaşıllığı (0–1, yüksək = sağlam bitki)\n' +
+                   '• EVI — sıx örtükdə NDVI-dən daha dəqiq\n' +
+                   '• SAVI — torpaq fonunu çıxarır (seyrek bitki üçün)\n' +
+                   '• MSAVI — SAVI-nin yaxşılaşdırılmış versiyası\n' +
+                   '• NDWI — açıq su / su tutumu\n' +
+                   '• NDMI — bitkidə nəmlik (suvarma çatışmazlığı siqnalı)\n' +
+                   '• BSI — çılpaq torpaq indeksi (eroziya/şum göstəricisi)' },
+
+      { id:'hava',
+        keys:['hava','proqnoz','meteoblue','kulek','yagint','yagish','temperatur','rutubet','uv','sech','germ','isti','soyuq','hava necədir','hava necedir'],
+        reply:()=> {
+          const line = terraWeatherLine();
+          return '🌤️ ' + (line || 'Hava məlumatı üçün “Hava” bölməsinə keç (meteoblue proqnozu).') +
+                 '\n• Çiləmə üçün ideal: külək < 4 m/s, rütubət 50–80%, 6 saat yağıntısız.\n' +
+                 '• Şaxta riski: yazda 0 °C-dən aşağı — gecə suvarmadan çəkin.';
+        } },
+
+      { id:'xerite',
+        keys:['xerite','sahe','sahe cekmek','polygon','geojson','ixrac','export','avtomatik sahe','draw','xeritə'],
+        reply:()=> '🗺️ Xəritə bölməsində:\n' +
+                   '1) “Yeni Sahə Çək” → poliqonu çək → “Tamamla”\n' +
+                   '2) “Avtomatik Sahələr” → Bərdə üzrə hazır tarla sərhədləri\n' +
+                   '3) “İxrac Et” → bütün sahələr GeoJSON kimi yüklənir\n' +
+                   '4) Sahə seçildikdən sonra tarix + indeks seç və “Məlumatı Yenilə”.' },
+
+      { id:'paketler',
+        keys:['paket','paketler','qiymet','tarif','abune','odenish','freemium','fermer','aqro pro','agropro','korporativ','neche manat','limit','abunə'],
+        reply:()=> {
+          const p = terraSafe(() => getCurrentPackage(), null);
+          return '💳 Terra AI paketləri:\n' +
+                 '• Freemium — 0 AZN (3 ha, ayda 2 analiz, yalnız NDVI)\n' +
+                 '• Fermer — 19 AZN/ay (25 ha, 15 analiz, 3 indeks)\n' +
+                 '• Aqro Pro — 49 AZN/ay (150 ha, limitsiz analiz, 7 indeks, Təsərrüfatlarım)\n' +
+                 '• Korporativ — 149 AZN+ (limitsiz, çoxistifadəçili)\n' +
+                 (p ? `\n✅ Sənin aktiv paketin: ${p.name}` : '');
+        } },
+
+      { id:'planlar',
+        keys:['plan','planlarim','meqale','yadda saxla','bookmark','planlara elave','planlarım'],
+        reply:()=> '📚 Analiz nəticəsində “Planlarıma əlavə et” düyməsini bas. Həmin sahə üçün torpaq, hava, 7 indeks və aqronomik tövsiyələr məqalə formatında saxlanır. Sonra “Planlarım” bölməsindən açıb oxuya bilərsən.' },
+
+      { id:'teserrufat',
+        keys:['teserrufat','teserrufatlarim','profil','sahe profili','meruze','planlama','farm','teserrufatlarım'],
+        reply:()=> '🚜 “Təsərrüfatlarım” Aqro Pro özəlliyidir. Hər sahə üçün bitki, torpaq, suvarma sistemi, məruzələr və mövsümi planlamalar ayrıca profil kimi saxlanılır. Freemium/Fermer paketində bu bölmə bağlıdır.' },
+
+      { id:'qeyd',
+        keys:['qeyd','alarm','xatirlatma','reminder','notlar','bildirish','notifikasiya','qeydler'],
+        reply:()=> '🔔 “Qeydlər” bölməsində “Yeni Qeyd & Alarm” düyməsi ilə mətn + tarix + saat yazırsan. Vaxtı çatanda ekranın yuxarısında qlobal bildiriş və canlı alarm çıxır.' },
+
+      { id:'zererverici',
+        keys:['zererverici','xestelik','cilame','sprey','pestisid','insektisid','fungisid','agrotexniki','ciləmə'],
+        reply:()=> '🐛 Çiləmə üçün ən yaxşı vaxt: səhər 6–10 və ya axşam 18–21, külək < 4 m/s, temperatur 15–25 °C, yağıntısız 6+ saat. Rütubət 85%-dən yuxarı olduqda göbələk xəstəlikləri riski artır — profilaktik fungisid tövsiyə olunur.' },
+
+      { id:'stress',
+        keys:['quraqliq','susuzluq','shaxa','saxa','don','stress','yanma','istiden','şaxta','quraqlıq'],
+        reply:()=> '⚠️ Stress siqnalları:\n' +
+                   '• Quraqlıq → NDMI aşağı düşür, NDVI 5–7 gün ərzində azalır\n' +
+                   '• Şaxta → yazda 0 °C-dən aşağı, gecə suvarmadan çəkin\n' +
+                   '• İstidən yanma → GHI > 800 W/m² + rütubət < 30% olduqda kölgələmə/tez suvarma' },
+
+      { id:'analiz',
+        keys:['analiz','nece analiz','istifade','nece ishleyir','baslamaq','hardan baslayim','necə istifadə'],
+        reply:()=> '📈 Sadə axın:\n' +
+                   '1) Xəritə → sahə çək (və ya Avtomatik Sahələr)\n' +
+                   '2) Tarix seç\n' +
+                   '3) İndeks seç (NDVI/Rütubət/Su)\n' +
+                   '4) “Məlumatı Yenilə” bas\n' +
+                   '5) Nəticədə 7 indeks + AI tövsiyə çıxır → “Planlarıma əlavə et” düyməsi.' },
+
+      { id:'sigorta',
+        keys:['sigorta','sığorta','aqrar sigorta','kompensasiya','zemanet','zəmanət'],
+        reply:()=> '🛡️ Aqrar sığorta: sahə çəkildikdən və NDVI hesablandıqdan sonra “Aqrar sığorta kalkulyatoru” düyməsindən istifadə et. Dövlət 50% mükafat subsidiyası verir.' },
+
+      { id:'tesekkur',
+        keys:['sag ol','tesekkur','cox sag','thanks','thank you','cox saqol','saqol'],
+        reply:()=> 'Buyur, hər zaman! 🌾 Başqa sualın varsa yaz.' },
+
+      { id:'kimsen',
+        keys:['sen kimsen','terra ai nedir','ne edirsen','komekci','bot','ai','sen kimsen'],
+        reply:()=> 'Mən Terra AI köməkçisiyəm — Bərdə təsərrüfat idarəetməsi üçün peyk monitorinqi, hava, suvarma və aqronomik planlama üzrə kömək edirəm. Sualını aqronomik dildə yaz, konkret cavab verim.' }
+
+    ];
+
+    /* =========================================================
+       AXTARIŞ MEXANİZMİ
+       ========================================================= */
+    const TERRA_AI_INDEX = TERRA_AI_KB.map(item => ({
+      item,
+      keys: item.keys.map(terraNorm).filter(Boolean)
+    }));
+
+    function terraAnswer(question) {
+      const q = terraNorm(question);
+      if (!q) return ['Sualını yaz, kömək edim 🙂'];
+
+      const scored = TERRA_AI_INDEX.map(entry => {
+        let score = 0;
+        entry.keys.forEach(k => {
+          if (q === k) { score = Math.max(score, 10); return; }
+          if (q.includes(k)) {
+            score = Math.max(score, k.includes(' ') ? 5 : 3);
+            return;
+          }
+          const qw = q.split(' '), kw = k.split(' ');
+          const hit = kw.filter(w => w.length > 3 && qw.some(x => x.startsWith(w) || w.startsWith(x))).length;
+          if (hit) score = Math.max(score, 2 * hit);
+        });
+        return { item: entry.item, score };
+      }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+      if (!scored.length) {
+        return [
+          'Bunu hələ tam anlamadım 🤔',
+          'Bu şəkildə soruşa bilərsən:\n• “Suvarma nə vaxt lazımdır?”\n• “NDVI nədir?”\n• “Hava necədir?”\n• “Aqro Pro nə qədərdir?”\n• “Torpaq tipi nə təsir edir?”\n• “Sahə necə çəkilir?”'
+        ];
+      }
+
+      const top = [scored[0]];
+      if (scored[1] && scored[1].score >= 5) top.push(scored[1]);
+
+      return top.map(x => (typeof x.item.reply === 'function') ? x.item.reply() : x.item.reply);
+    }
+
+    /* =========================================================
+       UI KÖMƏKÇİLƏRİ
+       ========================================================= */
+    function terraAppendMsg(text, type) {
+      const body = document.getElementById('chatBody');
+      if (!body) return;
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + type;
+      div.innerText = text;
+      body.appendChild(div);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function terraShowTyping() {
+      const body = document.getElementById('chatBody');
+      if (!body) return;
+      const t = document.createElement('div');
+      t.className = 'chat-msg bot chat-typing';
+      t.id = 'terraTyping';
+      t.innerHTML = '<span></span><span></span><span></span>';
+      body.appendChild(t);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function terraHideTyping() {
+      const t = document.getElementById('terraTyping');
+      if (t) t.remove();
+    }
+
+    function terraHideSuggestions() {
+      const s = document.getElementById('chatSuggestions');
+      if (s && s.children.length) s.style.display = 'none';
+    }
+
+    /* Sürətli düymə ilə sual */
+    function askQuick(q) {
+      const inp = document.getElementById('chatInput');
+      if (inp) inp.value = q;
+      sendMessage();
+    }
+
+    /* =========================================================
+       ƏSAS FUNKSİYA — sendMessage() köhnəsini əvəz edir
+       ========================================================= */
+    function sendMessage() {
+      const input = document.getElementById('chatInput');
+      if (!input) return;
+      const text = (input.value || '').trim();
+      if (!text) return;
+
+      terraHideSuggestions();
+      terraAppendMsg(text, 'user');
+      input.value = '';
+
+      terraShowTyping();
+
+      setTimeout(() => {
+        terraHideTyping();
+        terraAnswer(text).forEach(a => terraAppendMsg(a, 'bot'));
+      }, 450);
+    }
+
+    /* toggleChat mövcud deyilsə, fallback yarat */
+    if (typeof window.toggleChat !== 'function') {
+      window.toggleChat = function () {
+        const w = document.getElementById('chatWindow');
+        if (w) w.classList.toggle('active');
+      };
+    }
     // 0. PAKETLƏR, KODLA AKTİVLƏŞDİRMƏ VƏ LİMİT İDARƏETMƏSİ
     // =========================================================
     const TERRA_PACKAGES = {
@@ -3499,5 +4076,49 @@
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
     function logout() { if(confirm('Çıxış edilsin?')) { localStorage.clear(); location.href = 'index.html'; } }
   </script>
+  <!-- ASK TERRA AI — TƏSƏRRÜFAT SORĞU MODALI -->
+<div class="modal-overlay" id="modal-ask-terra">
+  <div class="modal-content terra-farm-modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title"><i class="ti ti-message-chatbot"></i> Terra AI — Təsərrüfat Sorğusu</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Plan məlumatlarınıza əsaslanan ağıllı məsləhət</div>
+      </div>
+      <button class="modal-close" onclick="closeAskTerraModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column;">
+      <div class="tf-hero">
+        <i class="ti ti-tractor"></i>
+        <div style="min-width:0;">
+          <div class="tf-hero-title" id="tfFarmTitle">--</div>
+          <div class="tf-hero-sub" id="tfFarmSubtitle">--</div>
+        </div>
+      </div>
+
+      <div class="tf-category-label"><i class="ti ti-list-check"></i> Mövzu seçin</div>
+      <div class="tf-category-grid">
+        <button class="tf-cat-btn" onclick="selectTerraCategory('suvarma', this)">
+          <div class="tf-cat-icon"><i class="ti ti-droplet"></i></div>
+          <div class="tf-cat-text"><b>Suvarma</b><small>ET0, nəmlik, rejim</small></div>
+        </button>
+        <button class="tf-cat-btn" onclick="selectTerraCategory('gubre', this)">
+          <div class="tf-cat-icon"><i class="ti ti-flask"></i></div>
+          <div class="tf-cat-text"><b>Gübrələmə</b><small>NPK normaları</small></div>
+        </button>
+        <button class="tf-cat-btn" onclick="selectTerraCategory('derman', this)">
+          <div class="tf-cat-icon"><i class="ti ti-spray"></i></div>
+          <div class="tf-cat-text"><b>Dərmanlama</b><small>Çiləmə vaxtı, risk</small></div>
+        </button>
+        <button class="tf-cat-btn" onclick="selectTerraCategory('bitki', this)">
+          <div class="tf-cat-icon"><i class="ti ti-plant-2"></i></div>
+          <div class="tf-cat-text"><b>Bitki örtüyü</b><small>NDVI, indekslər</small></div>
+        </button>
+      </div>
+
+      <div class="tf-category-label"><i class="ti ti-message"></i> Terra AI cavabı</div>
+      <div class="tf-chat-box" id="tfChatBox"></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
