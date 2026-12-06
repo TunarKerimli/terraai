@@ -3248,14 +3248,14 @@ function generateTerraFarmResponse(cat, ctx) {
       loaderText.innerText = "Bərdə rayonunun real təsərrüfat sahələri delineasiya edilir...";
       loader.classList.add('active');
 
-      let geojsonData = null;
+   let geojsonData = null;
 
-      try {
-        const apiRes = await fetch('http://127.0.0.1:8000/auto_delineation', { signal: AbortSignal.timeout(2500) });
-        if (apiRes.ok) {
-          geojsonData = await apiRes.json();
-        }
-      } catch (e) {}
+try {
+  const apiRes = await fetch('https://terra-ai-api-h8iw.onrender.com/auto_delineation', { signal: AbortSignal.timeout(15000) });
+  if (apiRes.ok) {
+    geojsonData = await apiRes.json();
+  }
+} catch (e) {}
 
       if (!geojsonData) {
         try {
@@ -3411,13 +3411,14 @@ function generateTerraFarmResponse(cat, ctx) {
       const safeLat = Number(currentCenter.lat);
       const safeLon = Number(currentCenter.lon);
 
-      try {
-        const res = await fetch('http://127.0.0.1:8000/analyze', { 
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' }, 
-          body: JSON.stringify({ lat: safeLat, lon: safeLon, zone: String(fieldName), area_ha: safeArea }) 
-        });
-        const data = await res.json().catch(() => ({}));
+try {
+  const res = await fetch('https://terra-ai-api-h8iw.onrender.com/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: safeLat, lon: safeLon, zone: String(fieldName), area_ha: safeArea }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
           const detailMsg = Array.isArray(data.detail)
